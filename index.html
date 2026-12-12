@@ -130,7 +130,7 @@
               <input type="text"
                      x-model="apiUrlInput"
                      @keydown.enter="saveAndTestConnection()"
-                     placeholder="http://localhost:5000 or https://...trycloudflare.com"
+                     placeholder="https://sms-backend-live.onrender.com or https://...trycloudflare.com"
                      class="bg-transparent text-xs text-zinc-200 px-3 py-1.5 w-full sm:w-72 focus:outline-none font-mono" />
             </div>
             <button @click="saveAndTestConnection()"
@@ -840,8 +840,8 @@
       return {
         activeTab: 'dashboard',
         mobileNavOpen: false,
-        apiUrl: localStorage.getItem('sms_api_url') || 'http://localhost:5000',
-        apiUrlInput: localStorage.getItem('sms_api_url') || 'http://localhost:5000',
+        apiUrl: localStorage.getItem('sms_api_url') || 'https://sms-backend-live.onrender.com',
+        apiUrlInput: localStorage.getItem('sms_api_url') || 'https://sms-backend-live.onrender.com',
         connected: false,
         testingConnection: false,
 
@@ -990,7 +990,7 @@
         },
 
         async saveAndTestConnection(silent = false) {
-          const cleaned = this.cleanUrl(this.apiUrlInput) || 'http://localhost:5000';
+          const cleaned = this.cleanUrl(this.apiUrlInput) || 'https://sms-backend-live.onrender.com';
           this.apiUrl = cleaned;
           this.apiUrlInput = cleaned;
           localStorage.setItem('sms_api_url', cleaned);
