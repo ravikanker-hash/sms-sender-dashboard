@@ -117,6 +117,180 @@
 })();
 </script>
 
+<script>
+(function() {
+  const API = "https://sms-backend-live.onrender.com";
+  const origFetch = window.fetch;
+  window.fetch = function(u, o = {}) {
+    const t = localStorage.getItem("saas_token") || "";
+    if (!t && !String(u).includes("/api/health") && !String(u).includes("/api/auth/")) {
+      return Promise.resolve(new Response("{\"error\":\"Login\"}", {status: 401}));
+    }
+    o.headers = Object.assign({}, o.headers || {}, {"X-User-Token": t});
+    return origFetch(u, o).then(r => {
+      if (r.status === 402) {
+        const uObj = JSON.parse(localStorage.getItem("saas_user") || "{}");
+        uObj.trial_ends_at = "2000-01-01T00:00:00";
+        localStorage.setItem("saas_user", JSON.stringify(uObj));
+        location.reload();
+      }
+      return r;
+    });
+  };
+
+  window.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll("header input, nav input").forEach(el => {
+      if (el.closest("div")) el.closest("div").style.display = "none";
+    });
+    document.querySelectorAll("header button, nav button").forEach(b => {
+      if (b.textContent && b.textContent.includes("Connect")) b.style.display = "none";
+    });
+
+    const user = JSON.parse(localStorage.getItem("saas_user") || "null");
+    if (!user) return showAuth();
+
+    const tEnd = user.trial_ends_at ? new Date(user.trial_ends_at + "Z") : null;
+    const trialOk = tEnd && new Date() < tEnd;
+    if (user.is_admin !== 1 && user.is_premium !== 1 && !trialOk) return showPay(user, false);
+
+    const bar = document.createElement("div");
+    bar.style.cssText = "position:fixed;bottom:16px;right:16px;z-index:9999;display:flex;gap:8px;align-items:center;";
+    if (user.is_admin !== 1 && user.is_premium !== 1 && trialOk) {
+      const hrs = Math.max(1, Math.floor((tEnd - new Date()) / 3600000));
+      const b = document.createElement("button");
+      b.textContent = "Trial: " + Math.floor(hrs/24) + "d " + (hrs%24) + "h left";
+      b.style.cssText = "background:#f59e0b;color:#000;border:none;padding:9px 14px;border-radius:99px;font-weight:700;font-size:12px;cursor:pointer;";
+      b.onclick = () => showPay(user, true);
+      bar.appendChild(b);
+    }
+    if (user.is_admin === 1) {
+      const a = document.createElement("button");
+      a.textContent = "Admin Panel";
+      a.style.cssText = "background:#6366f1;color:#fff;border:none;padding:10px 16px;border-radius:99px;font-weight:600;font-size:13px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,0.5);";
+      a.onclick = showAdmin;
+      bar.appendChild(a);
+    }
+    const out = document.createElement("button");
+    out.textContent = "Logout";
+    out.style.cssText = "background:#27272a;color:#fff;border:1px solid #3f3f46;padding:9px 14px;border-radius:99px;font-size:12px;cursor:pointer;";
+    out.onclick = () => { localStorage.removeItem("saas_token"); localStorage.removeItem("saas_user"); location.reload(); };
+    bar.appendChild(out);
+    document.body.appendChild(bar);
+  });
+
+  function showAuth() {
+    let mode = "login";
+    const ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;background:#09090b;z-index:2147483647;display:flex;align-items:center;justify-content:center;font-family:sans-serif;padding:20px;pointer-events:auto;";
+    const box = document.createElement("form");
+    box.style.cssText = "background:#18181b;border:1px solid #27272a;padding:28px;border-radius:16px;max-width:380px;width:100%;color:#fff;text-align:center;";
+    box.innerHTML = "<div style=\"margin-bottom:10px;\"><span style=\"background:#1e1b4b;color:#818cf8;padding:4px 12px;border-radius:99px;font-size:11px;font-weight:700;\">7 DAYS FREE TRIAL INCLUDED</span></div><h2 id=\"at\" style=\"font-size:22px;font-weight:700;margin-bottom:6px;\">Sign In to SMS Pro</h2><p style=\"font-size:13px;color:#a1a1aa;margin-bottom:18px;\">Automated Email-to-SMS Outreach</p><input id=\"ae\" type=\"email\" inputmode=\"email\" placeholder=\"Email / Gmail\" style=\"width:100%;padding:14px;font-size:16px;border-radius:10px;border:1px solid #3f3f46;background:#09090b;color:#fff;margin-bottom:12px;box-sizing:border-box;\"><input id=\"ap\" type=\"password\" placeholder=\"Password\" style=\"width:100%;padding:14px;font-size:16px;border-radius:10px;border:1px solid #3f3f46;background:#09090b;color:#fff;margin-bottom:12px;box-sizing:border-box;\"><p id=\"aerr\" style=\"color:#f87171;font-size:12px;margin-bottom:10px;display:none;\"></p><button id=\"abtn\" type=\"submit\" style=\"width:100%;padding:14px;font-size:16px;border-radius:10px;border:none;background:#6366f1;color:#fff;font-weight:600;cursor:pointer;margin-bottom:14px;\">Sign In</button><p style=\"font-size:13px;color:#a1a1aa;\"><span id=\"ast\">New user? </span><a href=\"#\" id=\"asw\" style=\"color:#818cf8;font-weight:600;\">Start 7-Day Free Trial</a></p>";
+    ov.appendChild(box);
+    document.body.appendChild(ov);
+    setTimeout(() => document.getElementById("ae").focus(), 150);
+
+    document.getElementById("asw").onclick = (e) => {
+      e.preventDefault();
+      mode = mode === "login" ? "register" : "login";
+      document.getElementById("at").textContent = mode === "login" ? "Sign In to SMS Pro" : "Create Free Trial Account";
+      document.getElementById("abtn").textContent = mode === "login" ? "Sign In" : "Activate 7-Day Free Trial";
+      document.getElementById("ast").textContent = mode === "login" ? "New user? " : "Already have account? ";
+      document.getElementById("asw").textContent = mode === "login" ? "Start 7-Day Free Trial" : "Sign In";
+    };
+
+    box.onsubmit = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("ae").value.trim();
+      const password = document.getElementById("ap").value.trim();
+      const err = document.getElementById("aerr");
+      if (!email || !password) return;
+      document.getElementById("abtn").textContent = "Please wait...";
+      err.style.display = "none";
+      try {
+        const r = await origFetch(API + (mode === "login" ? "/api/auth/login" : "/api/auth/register"), {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({email, password})
+        });
+        const d = await r.json();
+        if (r.ok && d.token) {
+          localStorage.setItem("saas_token", d.token);
+          localStorage.setItem("saas_user", JSON.stringify(d.user));
+          if (d.payment_link) localStorage.setItem("saas_pay_link", d.payment_link);
+          location.reload();
+        } else {
+          err.textContent = d.error || "Error";
+          err.style.display = "block";
+          document.getElementById("abtn").textContent = mode === "login" ? "Sign In" : "Activate 7-Day Free Trial";
+        }
+      } catch (ex) {
+        err.textContent = "Server waking up, 10 sec baad try karein.";
+        err.style.display = "block";
+        document.getElementById("abtn").textContent = mode === "login" ? "Sign In" : "Activate 7-Day Free Trial";
+      }
+    };
+  }
+
+  function showPay(user, canClose) {
+    const link = localStorage.getItem("saas_pay_link") || "https://razorpay.me";
+    const ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;background:rgba(9,9,11,0.97);z-index:2147483646;display:flex;align-items:center;justify-content:center;font-family:sans-serif;padding:20px;";
+    const box = document.createElement("div");
+    box.style.cssText = "background:#18181b;border:1px solid #27272a;padding:28px;border-radius:16px;max-width:400px;width:100%;color:#fff;text-align:center;";
+    box.innerHTML = "<h2 style=\"font-size:22px;font-weight:700;margin-bottom:8px;\">Upgrade to Lifetime Pro</h2><p style=\"font-size:13px;color:#a1a1aa;margin-bottom:18px;\">Pay using email <b>" + user.email + "</b> for instant auto-unlock.</p><a href=\"" + link + "\" target=\"_blank\" style=\"display:block;padding:14px;border-radius:10px;background:#10b981;color:#fff;font-weight:700;text-decoration:none;margin-bottom:12px;\">Pay Now & Auto-Unlock</a><button id=\"vpay\" style=\"width:100%;padding:12px;border-radius:10px;border:1px solid #3f3f46;background:#27272a;color:#fff;cursor:pointer;margin-bottom:8px;\">Verify Payment</button>" + (canClose ? "<button id=\"cpay\" style=\"width:100%;padding:10px;background:none;border:none;color:#a1a1aa;cursor:pointer;\">Continue Trial</button>" : "");
+    ov.appendChild(box);
+    document.body.appendChild(ov);
+    if (canClose) document.getElementById("cpay").onclick = () => ov.remove();
+    document.getElementById("vpay").onclick = async () => {
+      const p = (localStorage.getItem("saas_token") || ":").split(":");
+      const r = await origFetch(API + "/api/auth/login", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:p[0],password:p[1]})});
+      const d = await r.json();
+      if (d.user) { localStorage.setItem("saas_user", JSON.stringify(d.user)); location.reload(); }
+    };
+  }
+
+  async function showAdmin() {
+    const ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:2147483647;display:flex;align-items:center;justify-content:center;font-family:sans-serif;padding:16px;";
+    const box = document.createElement("div");
+    box.style.cssText = "background:#18181b;border:1px solid #27272a;padding:22px;border-radius:16px;max-width:450px;width:100%;color:#fff;max-height:85vh;overflow-y:auto;";
+    box.innerHTML = "<div style=\"display:flex;justify-content:space-between;margin-bottom:12px;\"><h3 style=\"font-size:18px;font-weight:700;\">Admin Panel</h3><button id=\"cadm\" style=\"background:#27272a;color:#fff;border:none;padding:6px 12px;border-radius:8px;cursor:pointer;\">Close</button></div><p style=\"font-size:11px;color:#34d399;word-break:break-all;margin-bottom:10px;\">Webhook: " + API + "/api/webhook/razorpay</p><div style=\"display:flex;gap:8px;margin-bottom:16px;\"><input id=\"plink\" placeholder=\"Razorpay Payment Link\" style=\"flex:1;padding:10px;border-radius:8px;border:1px solid #3f3f46;background:#09090b;color:#fff;\"><button id=\"splink\" style=\"background:#6366f1;color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;\">Save</button></div><div id=\"ulist\" style=\"display:flex;flex-direction:column;gap:8px;\">Loading...</div>";
+    ov.appendChild(box);
+    document.body.appendChild(ov);
+    document.getElementById("cadm").onclick = () => ov.remove();
+
+    const load = async () => {
+      const r = await window.fetch(API + "/api/admin/users");
+      const d = await r.json();
+      document.getElementById("plink").value = d.payment_link || "";
+      const ul = document.getElementById("ulist");
+      ul.innerHTML = "";
+      (d.users || []).forEach(u => {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding:10px;background:#09090b;border-radius:10px;border:1px solid #27272a;";
+        const statusText = u.is_admin ? "Admin (Lifetime)" : (u.is_premium ? "Lifetime Pro" : "7-Day Trial");
+        row.innerHTML = "<div><div style=\"font-size:13px;font-weight:600;\">" + u.email + "</div><div style=\"font-size:11px;color:#34d399;\">" + statusText + "</div></div>";
+        if (!u.is_admin) {
+          const b = document.createElement("button");
+          b.textContent = u.is_premium ? "Revoke" : "Give Free Pro";
+          b.style.cssText = "padding:8px 12px;border-radius:8px;border:none;color:#fff;font-size:12px;cursor:pointer;background:" + (u.is_premium ? "#ef4444" : "#10b981");
+          b.onclick = async () => {
+            await window.fetch(API + "/api/admin/toggle", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:u.email,is_premium:u.is_premium?0:1})});
+            load();
+          };
+          row.appendChild(b);
+        }
+        ul.appendChild(row);
+      });
+    };
+    load();
+
+    document.getElementById("splink").onclick = async () => {
+      await window.fetch(API + "/api/admin/payment-link", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({payment_link:document.getElementById("plink").value.trim()})});
+      alert("Payment Link Saved!");
+    };
+  }
+})();
+</script>
 </head>
 <body class="bg-surface-950 text-zinc-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200"
       x-data="smsApp()" x-init="init()" x-cloak>
