@@ -76,3 +76,1461 @@
             overlay.id = "master_lock_overlay";
             overlay.style.cssText = "position:fixed;inset:0;background:#09090b;z-index:2147483647;display:flex;align-items:center;justify-content:center;font-family:sans-serif;padding:20px;";
             overlay.innerHTML = `
+                <div style="background:#18181b;border:1px solid #27272a;padding:28px;border-radius:16px;max-width:360px;width:100%;text-align:center;color:#fff;">
+                    <h2 style="font-size:20px;font-weight:700;margin-bottom:6px;">Private SMS System</h2>
+                    <p style="font-size:13px;color:#a1a1aa;margin-bottom:18px;">Enter password to unlock</p>
+                    <input id="master_pw_field" type="text" placeholder="Type Password Here" style="width:100%;padding:14px;font-size:16px;border-radius:10px;border:1px solid #6366f1;background:#09090b;color:#fff;margin-bottom:12px;outline:none;box-sizing:border-box;" />
+                    <p id="lock_err" style="color:#f87171;font-size:12px;margin-bottom:10px;display:none;">Galat Password! Dobara try karein.</p>
+                    <button id="lock_btn" type="button" style="width:100%;padding:14px;font-size:16px;border-radius:10px;border:none;background:#6366f1;color:#fff;font-weight:600;cursor:pointer;">Unlock</button>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+
+            document.getElementById("lock_btn").onclick = async () => {
+                const val = document.getElementById("master_pw_field").value.trim();
+                const btn = document.getElementById("lock_btn");
+                const err = document.getElementById("lock_err");
+                if (!val) return;
+                btn.textContent = "Checking...";
+                err.style.display = "none";
+                try {
+                    const r = await origFetch(BACKEND + "/api/accounts", {
+                        headers: { "X-Master-Password": val }
+                    });
+                    if (r.status === 200) {
+                        localStorage.setItem("sms_master_pass", val);
+                        overlay.remove();
+                        location.reload();
+                    } else {
+                        err.textContent = "Galat Password! Dobara try karein.";
+                        err.style.display = "block";
+                        btn.textContent = "Unlock";
+                    }
+                } catch (e) {
+                    err.textContent = "Network error, dubara try karein.";
+                    err.style.display = "block";
+                    btn.textContent = "Unlock";
+                }
+            };
+        }
+    });
+})();
+</script>
+
+</head>
+<body class="bg-surface-950 text-zinc-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200"
+      x-data="smsApp()" x-init="init()" x-cloak>
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div x-show="mobileNavOpen" @click="mobileNavOpen = false"
+         class="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden" x-transition.opacity></div>
+
+    <!-- Sidebar -->
+    <aside :class="mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+           class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 shrink-0 bg-surface-900 border-r border-zinc-800/80 flex flex-col transition-transform duration-200">
+      <div class="h-16 px-5 flex items-center justify-between border-b border-zinc-800/80">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+            <i data-lucide="send" class="w-4 h-4 text-white"></i>
+          </div>
+          <div>
+            <div class="font-semibold text-sm tracking-tight text-white">PulseSMS</div>
+            <div class="text-[11px] text-zinc-500">Email-to-SMS Engine</div>
+          </div>
+        </div>
+        <button @click="mobileNavOpen = false" class="lg:hidden text-zinc-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+        <template x-for="item in navItems" :key="item.id">
+          <button @click="switchTab(item.id)"
+                  :class="activeTab === item.id
+                    ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 shadow-sm'
+                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 border border-transparent'"
+                  class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-all">
+            <span class="flex items-center gap-3">
+              <span class="w-4 h-4 shrink-0" x-html="item.svg"></span>
+              <span x-text="item.label"></span>
+            </span>
+            <span x-show="item.id === 'inbox' && totalUnreadCount() > 0"
+                  x-text="totalUnreadCount()"
+                  class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-indigo-500 text-white"></span>
+            <span x-show="item.id === 'dashboard' && health.stats.pending > 0"
+                  x-text="health.stats.pending"
+                  class="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30"></span>
+          </button>
+        </template>
+      </nav>
+
+      <div class="p-4 border-t border-zinc-800/80 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-zinc-500">Queue Status</span>
+          <span :class="health.queue_paused ? 'text-amber-400' : 'text-emerald-400'"
+                class="font-medium flex items-center gap-1.5">
+            <span :class="health.queue_paused ? 'bg-amber-400' : 'bg-emerald-400 animate-pulse'"
+                  class="w-1.5 h-1.5 rounded-full"></span>
+            <span x-text="health.queue_paused ? 'Paused' : 'Active'"></span>
+          </span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-zinc-500">Drip Interval</span>
+          <span class="text-zinc-300 font-mono" x-text="`${settings.min_delay}s - ${settings.max_delay}s`"></span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Backend Connection Bar -->
+      <header class="sticky top-0 z-30 bg-surface-900/90 backdrop-blur-md border-b border-zinc-800/80 px-4 lg:px-6 py-3">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <button @click="mobileNavOpen = true" class="lg:hidden p-2 rounded-lg bg-surface-800 border border-zinc-700 text-zinc-300">
+                <i data-lucide="menu" class="w-4 h-4"></i>
+              </button>
+              <h1 class="text-base font-semibold text-white tracking-tight" x-text="currentTabTitle()"></h1>
+            </div>
+
+            <!-- Mobile Status Pill -->
+            <div class="md:hidden">
+              <span :class="connected
+                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                : 'bg-rose-500/10 text-rose-400 border-rose-500/30'"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border">
+                <span :class="connected ? 'bg-emerald-400' : 'bg-rose-400'" class="w-1.5 h-1.5 rounded-full"></span>
+                <span x-text="connected ? 'Connected' : 'Disconnected'"></span>
+              </span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center flex-1 sm:flex-initial bg-surface-950 border border-zinc-800 rounded-lg overflow-hidden focus-within:border-indigo-500/60 transition-colors">
+              <span class="px-2.5 text-[11px] font-medium text-zinc-500 border-r border-zinc-800 select-none">API</span>
+              <input type="text"
+                     x-model="apiUrlInput"
+                     @keydown.enter="saveAndTestConnection()"
+                     placeholder="https://sms-backend-live.onrender.com or https://...trycloudflare.com"
+                     class="bg-transparent text-xs text-zinc-200 px-3 py-1.5 w-full sm:w-72 focus:outline-none font-mono" />
+            </div>
+            <button @click="saveAndTestConnection()"
+                    :disabled="testingConnection"
+                    class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-medium transition-colors flex items-center gap-1.5">
+              <i data-lucide="plug" class="w-3.5 h-3.5"></i>
+              <span x-text="testingConnection ? 'Testing...' : 'Connect / Test'"></span>
+            </button>
+            <span :class="connected
+              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+              : 'bg-rose-500/10 text-rose-400 border-rose-500/30'"
+              class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border">
+              <span :class="connected ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'" class="w-2 h-2 rounded-full"></span>
+              <span x-text="connected ? 'Backend Connected' : 'Disconnected'"></span>
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content Area -->
+      <main class="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto">
+
+        <!-- ==================== TAB 1: DASHBOARD ==================== -->
+        <section x-show="activeTab === 'dashboard'" class="space-y-6">
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-zinc-400">Total Sent</span>
+                <span class="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <div class="mt-3 text-3xl font-bold text-white tracking-tight" x-text="health.stats.total_sent"></div>
+              <div class="mt-1 text-xs text-zinc-500" x-text="`${health.stats.failed} failed / ${health.stats.blocked} blocked`"></div>
+            </div>
+
+            <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-zinc-400">Pending in Queue</span>
+                <span class="p-2 rounded-lg bg-amber-500/10 text-amber-400">
+                  <i data-lucide="clock" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <div class="mt-3 text-3xl font-bold text-white tracking-tight" x-text="health.stats.pending"></div>
+              <div class="mt-1 text-xs text-zinc-500" x-text="health.queue_paused ? 'Queue is paused' : 'Drip worker running'"></div>
+            </div>
+
+            <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-zinc-400">Replies Received</span>
+                <span class="p-2 rounded-lg bg-indigo-500/10 text-indigo-400">
+                  <i data-lucide="message-square" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <div class="mt-3 text-3xl font-bold text-white tracking-tight" x-text="health.stats.replies_received"></div>
+              <div class="mt-1 text-xs text-zinc-500">Synced via IMAP listener</div>
+            </div>
+
+            <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-zinc-400">Active Gmail Accounts</span>
+                <span class="p-2 rounded-lg bg-violet-500/10 text-violet-400">
+                  <i data-lucide="mail" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <div class="mt-3 text-3xl font-bold text-white tracking-tight" x-text="health.stats.active_accounts"></div>
+              <div class="mt-1 text-xs text-zinc-500">Round-robin + pinned replies</div>
+            </div>
+          </div>
+
+          <!-- Queue Control Bar -->
+          <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div :class="health.queue_paused ? 'bg-amber-500/15 text-amber-400 border-amber-500/30' : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'"
+                   class="w-10 h-10 rounded-lg border flex items-center justify-center">
+                <i data-lucide="activity" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="text-sm font-semibold text-white">
+                  Drip Queue is currently
+                  <span :class="health.queue_paused ? 'text-amber-400' : 'text-emerald-400'"
+                        x-text="health.queue_paused ? 'PAUSED' : 'RUNNING'"></span>
+                </div>
+                <div class="text-xs text-zinc-400">
+                  Random send interval: <span class="font-mono text-zinc-200" x-text="`${settings.min_delay}s - ${settings.max_delay}s`"></span> between leads.
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button @click="toggleQueuePause()"
+                      :class="health.queue_paused
+                        ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                        : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30'"
+                      class="px-4 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-2">
+                <i :data-lucide="health.queue_paused ? 'play' : 'pause'" class="w-3.5 h-3.5"></i>
+                <span x-text="health.queue_paused ? 'Resume Queue' : 'Pause Queue'"></span>
+              </button>
+              <button @click="switchTab('campaign')"
+                      class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors">
+                + New Campaign
+              </button>
+            </div>
+          </div>
+
+          <!-- Activity Log Table -->
+          <div class="bg-surface-900 border border-zinc-800/80 rounded-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-semibold text-white">Live Activity Log</h2>
+                <p class="text-xs text-zinc-500">Real-time queue status, timestamps, and carrier delivery results</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <template x-for="st in ['all', 'sent', 'pending', 'failed', 'blocked']" :key="st">
+                  <button @click="leadFilter = st; fetchLeads()"
+                          :class="leadFilter === st
+                            ? 'bg-indigo-600 text-white'
+                            : 'bg-surface-800 text-zinc-400 hover:text-zinc-200 border border-zinc-700/60'"
+                          class="px-2.5 py-1 rounded-md text-xs font-medium capitalize transition-colors"
+                          x-text="st"></button>
+                </template>
+                <button @click="refreshAll()" class="ml-1 px-2.5 py-1 rounded-md bg-surface-800 border border-zinc-700/60 text-xs text-zinc-300 hover:text-white">
+                  Refresh
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-zinc-800/80 text-[11px] uppercase tracking-wider text-zinc-500 bg-surface-950/50">
+                    <th class="py-3 px-4 font-medium">Timestamp</th>
+                    <th class="py-3 px-4 font-medium">Lead</th>
+                    <th class="py-3 px-4 font-medium">Carrier / Gateway</th>
+                    <th class="py-3 px-4 font-medium">Account</th>
+                    <th class="py-3 px-4 font-medium">Message</th>
+                    <th class="py-3 px-4 font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-800/60 text-xs">
+                  <template x-if="leads.length === 0">
+                    <tr>
+                      <td colspan="6" class="py-10 text-center text-zinc-500">
+                        No campaign leads found. Launch a campaign to see live activity here.
+                      </td>
+                    </tr>
+                  </template>
+                  <template x-for="lead in leads" :key="lead.id">
+                    <tr class="hover:bg-surface-800/40 transition-colors">
+                      <td class="py-3 px-4 font-mono text-zinc-400 whitespace-nowrap" x-text="lead.sent_at || lead.created_at || '-'"></td>
+                      <td class="py-3 px-4">
+                        <div class="font-medium text-zinc-200" x-text="lead.name || 'Unnamed'"></div>
+                        <div class="font-mono text-zinc-400 text-[11px]" x-text="formatPhone(lead.phone)"></div>
+                      </td>
+                      <td class="py-3 px-4">
+                        <div class="text-zinc-200" x-text="lead.carrier || 'Unknown'"></div>
+                        <div class="font-mono text-zinc-500 text-[11px]" x-text="lead.gateway_email || '-'"></div>
+                      </td>
+                      <td class="py-3 px-4 font-mono text-zinc-400 text-[11px]" x-text="lead.account_email || 'Pending assign'"></td>
+                      <td class="py-3 px-4 max-w-xs">
+                        <div class="truncate text-zinc-300" :title="lead.message_body" x-text="lead.message_body"></div>
+                        <div x-show="lead.error_msg" class="text-[11px] text-rose-400 truncate mt-0.5" x-text="lead.error_msg"></div>
+                      </td>
+                      <td class="py-3 px-4 whitespace-nowrap">
+                        <span :class="{
+                          'bg-emerald-500/15 text-emerald-400 border-emerald-500/30': lead.status === 'sent',
+                          'bg-amber-500/15 text-amber-400 border-amber-500/30': lead.status === 'pending',
+                          'bg-rose-500/15 text-rose-400 border-rose-500/30': lead.status === 'failed',
+                          'bg-zinc-700/40 text-zinc-400 border-zinc-600/40': lead.status === 'blocked'
+                        }" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border capitalize" x-text="lead.status"></span>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: NEW CAMPAIGN ==================== -->
+        <section x-show="activeTab === 'campaign'" class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+          <!-- Left Composer & Parser -->
+          <div class="xl:col-span-8 space-y-5">
+            <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-5 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-sm font-semibold text-white">1. Recipients & Carrier Detection</h2>
+                  <p class="text-xs text-zinc-400">Paste <code class="text-indigo-300">Name, Phone</code> or <code class="text-indigo-300">Phone</code> per line, or upload a CSV file</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-xs font-medium text-zinc-200 transition-colors flex items-center gap-1.5">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                    <span>Upload CSV</span>
+                    <input type="file" accept=".csv,.txt" @change="handleCsvUpload($event)" class="hidden" />
+                  </label>
+                  <select x-model="campaign.carrier_mode" @change="debouncedPreviewLeads()"
+                          class="bg-surface-950 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-indigo-500">
+                    <option value="auto">Auto-Detect Carrier</option>
+                    <option value="AT&T">Force AT&T (txt.att.net)</option>
+                    <option value="T-Mobile">Force T-Mobile (tmomail.net)</option>
+                    <option value="Verizon">Force Verizon (vtext.com)</option>
+                    <option value="Cricket">Force Cricket (sms.cricketwireless.net)</option>
+                    <option value="Boost">Force Boost (myboostmobile.com)</option>
+                    <option value="US Cellular">Force US Cellular (email.uscc.net)</option>
+                  </select>
+                </div>
+              </div>
+
+              <textarea x-model="campaign.raw_text"
+                        @input="debouncedPreviewLeads()"
+                        rows="6"
+                        placeholder="Alex Rivera, 415-555-0142&#10;Jordan Lee, (312) 555-0198&#10;6465550111"
+                        class="w-full bg-surface-950 border border-zinc-800 rounded-lg p-3 text-xs font-mono text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-indigo-500"></textarea>
+
+              <!-- Live Parser Preview -->
+              <div x-show="campaign.preview.length > 0" class="border border-zinc-800 rounded-lg overflow-hidden">
+                <div class="px-3 py-2 bg-surface-950 border-b border-zinc-800 flex items-center justify-between text-xs">
+                  <span class="font-medium text-zinc-300">
+                    Live Number Parser Preview (<span x-text="campaign.preview.length"></span> rows)
+                  </span>
+                  <span class="text-emerald-400 font-medium"
+                        x-text="`${campaign.preview.filter(p => p.valid).length} ready to send`"></span>
+                </div>
+                <div class="max-h-48 overflow-y-auto">
+                  <table class="w-full text-left text-xs">
+                    <thead class="bg-surface-900/80 text-zinc-500 text-[11px]">
+                      <tr>
+                        <th class="py-2 px-3">Name</th>
+                        <th class="py-2 px-3">Phone</th>
+                        <th class="py-2 px-3">Carrier</th>
+                        <th class="py-2 px-3">Gateway Email</th>
+                        <th class="py-2 px-3">Check</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-800/60">
+                      <template x-for="(row, idx) in campaign.preview" :key="idx">
+                        <tr>
+                          <td class="py-1.5 px-3 text-zinc-300" x-text="row.name || '-'"></td>
+                          <td class="py-1.5 px-3 font-mono text-zinc-300" x-text="row.phone"></td>
+                          <td class="py-1.5 px-3 text-zinc-300" x-text="row.carrier || 'Unknown'"></td>
+                          <td class="py-1.5 px-3 font-mono text-indigo-300" x-text="row.gateway_email || '-'"></td>
+                          <td class="py-1.5 px-3">
+                            <span x-show="row.valid" class="text-emerald-400 font-medium">Ready</span>
+                            <span x-show="!row.valid" class="text-rose-400" x-text="row.error || 'Invalid'"></span>
+                          </td>
+                        </tr>
+                      </template>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Message Composer -->
+            <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-sm font-semibold text-white">2. SMS Message Composer</h2>
+                  <p class="text-xs text-zinc-400">Keep first cold messages short, conversational, and link-free</p>
+                </div>
+                <button type="button" @click="insertNameVariable()"
+                        class="px-2.5 py-1 rounded-md bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 text-xs font-mono transition-colors">
+                  + Insert {name}
+                </button>
+              </div>
+
+              <textarea x-ref="campaignMsgBox"
+                        x-model="campaign.message_template"
+                        rows="4"
+                        placeholder="Hey {name}, quick question — are you still looking for help with your website? Reply YES if you want me to text over a quick preview."
+                        class="w-full bg-surface-950 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-indigo-500"></textarea>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-3">
+                  <span :class="campaign.message_template.length > 160 ? 'text-amber-400 font-semibold' : 'text-zinc-400'">
+                    <span x-text="campaign.message_template.length"></span> / 160 chars
+                    (<span x-text="Math.max(1, Math.ceil(campaign.message_template.length / 160))"></span> SMS segment)
+                  </span>
+                  <span class="px-2 py-0.5 rounded bg-surface-800 border border-zinc-700 text-zinc-300 font-mono">
+                    Drip: <span x-text="`${settings.min_delay}s - ${settings.max_delay}s`"></span> random gap
+                  </span>
+                </div>
+              </div>
+
+              <!-- Smart Warnings -->
+              <div x-show="campaign.message_template.length > 160"
+                   class="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-start gap-2">
+                <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                <span>Message exceeds 160 characters. Email-to-SMS carrier gateways may split or truncate long messages.</span>
+              </div>
+              <div x-show="hasUrlInMessage(campaign.message_template)"
+                   class="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2">
+                <i data-lucide="shield-alert" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                <span>URL detected in cold first message! Carriers aggressively filter links in cold SMS. Consider sending links only after they reply YES via Automation.</span>
+              </div>
+
+              <div class="pt-2 flex justify-end">
+                <button @click="launchCampaign()"
+                        :disabled="launchingCampaign"
+                        class="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-semibold shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-2">
+                  <i data-lucide="rocket" class="w-4 h-4"></i>
+                  <span x-text="launchingCampaign ? 'Launching...' : 'Launch Drip Campaign'"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right iPhone SMS Preview Mockup -->
+          <div class="xl:col-span-4">
+            <div class="sticky top-24 bg-surface-900 border border-zinc-800/80 rounded-xl p-5">
+              <div class="text-xs font-medium text-zinc-400 mb-4 flex items-center justify-between">
+                <span>Live iPhone SMS Preview</span>
+                <span class="text-[11px] text-zinc-500 font-mono" x-text="previewCarrierLabel()"></span>
+              </div>
+
+              <div class="mx-auto max-w-[290px] rounded-[2.2rem] border-[6px] border-zinc-800 bg-black p-3 shadow-2xl">
+                <!-- Notch -->
+                <div class="w-24 h-4 bg-zinc-900 rounded-full mx-auto mb-3"></div>
+                <!-- Header -->
+                <div class="flex flex-col items-center pb-3 border-b border-zinc-800/80">
+                  <div class="w-9 h-9 rounded-full bg-zinc-800 flex items-center justify-center text-xs font-semibold text-zinc-300"
+                       x-text="previewRecipientInitials()"></div>
+                  <div class="mt-1 text-xs font-semibold text-white" x-text="previewRecipientName()"></div>
+                  <div class="text-[10px] text-zinc-500" x-text="previewRecipientPhone()"></div>
+                </div>
+                <!-- Chat Area -->
+                <div class="py-5 px-2 min-h-[250px] flex flex-col justify-end space-y-2">
+                  <div class="text-center text-[10px] text-zinc-500 mb-2">Text Message • Today</div>
+                  <div class="max-w-[88%] rounded-2xl rounded-bl-sm bg-zinc-800 text-zinc-100 px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap break-words"
+                       x-text="renderedPreviewMessage()"></div>
+                </div>
+                <!-- Fake Input -->
+                <div class="mt-2 flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-full px-3 py-1.5">
+                  <span class="text-[11px] text-zinc-500 flex-1">Text Message</span>
+                  <span class="w-5 h-5 rounded-full bg-emerald-600 flex items-center justify-center text-[10px] text-white font-bold">↑</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: SMS INBOX ==================== -->
+        <section x-show="activeTab === 'inbox'" class="bg-surface-900 border border-zinc-800/80 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[620px] max-h-[75vh]">
+          <!-- Left Thread List -->
+          <div class="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-zinc-800/80 flex flex-col">
+            <div class="p-3 border-b border-zinc-800/80">
+              <input type="text" x-model="inboxSearch" placeholder="Search contacts or messages..."
+                     class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div class="flex-1 overflow-y-auto divide-y divide-zinc-800/60">
+              <template x-if="filteredThreads().length === 0">
+                <div class="p-8 text-center text-xs text-zinc-500">
+                  No conversations yet. Sent messages and replies will appear here.
+                </div>
+              </template>
+              <template x-for="thread in filteredThreads()" :key="thread.thread_id">
+                <button @click="selectThread(thread)"
+                        :class="selectedThreadId === thread.thread_id ? 'bg-indigo-500/10 border-l-2 border-l-indigo-500' : 'hover:bg-surface-800/50'"
+                        class="w-full text-left p-3.5 transition-colors">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="font-medium text-xs text-white truncate" x-text="thread.name || formatPhone(thread.phone) || thread.gateway_email"></span>
+                      <span x-show="thread.carrier"
+                            class="px-1.5 py-0.5 rounded bg-surface-800 border border-zinc-700 text-[10px] text-zinc-400 shrink-0"
+                            x-text="thread.carrier"></span>
+                    </div>
+                    <span x-show="isThreadUnread(thread)"
+                          class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
+                  </div>
+                  <div class="mt-1 flex items-center justify-between gap-2">
+                    <p class="text-xs text-zinc-400 truncate" x-text="thread.last_message"></p>
+                    <span class="text-[10px] text-zinc-500 font-mono shrink-0" x-text="shortTime(thread.last_timestamp)"></span>
+                  </div>
+                </button>
+              </template>
+            </div>
+          </div>
+
+          <!-- Right Chat Pane -->
+          <div class="lg:col-span-8 flex flex-col bg-surface-950/40">
+            <template x-if="!activeThread()">
+              <div class="flex-1 flex flex-col items-center justify-center p-8 text-center text-zinc-500">
+                <i data-lucide="messages-square" class="w-10 h-10 mb-3 text-zinc-700"></i>
+                <div class="text-sm font-medium text-zinc-300">Select a conversation</div>
+                <div class="text-xs mt-1">Two-way replies automatically use the pinned Gmail account.</div>
+              </div>
+            </template>
+
+            <template x-if="activeThread()">
+              <div class="flex-1 flex flex-col h-full min-h-0">
+                <!-- Thread Header -->
+                <div class="px-5 py-3.5 border-b border-zinc-800/80 bg-surface-900/70 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-sm font-semibold text-white" x-text="activeThread().name || formatPhone(activeThread().phone)"></span>
+                      <span x-show="activeThread().carrier"
+                            class="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-[10px] font-medium"
+                            x-text="activeThread().carrier"></span>
+                    </div>
+                    <div class="text-[11px] text-zinc-400 font-mono mt-0.5" x-text="activeThread().gateway_email || activeThread().phone"></div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-[10px] uppercase tracking-wider text-zinc-500">Pinned Sender</div>
+                    <div class="text-xs font-mono text-emerald-400" x-text="activeThread().assigned_account_email || 'Auto-assign'"></div>
+                  </div>
+                </div>
+
+                <!-- Messages Stream -->
+                <div x-ref="chatScroll" class="flex-1 overflow-y-auto p-5 space-y-3">
+                  <template x-for="msg in activeThread().messages" :key="msg.id">
+                    <div :class="msg.direction === 'outbound' ? 'justify-end' : 'justify-start'" class="flex">
+                      <div :class="msg.direction === 'outbound'
+                        ? 'bg-indigo-600 text-white rounded-2xl rounded-br-sm'
+                        : 'bg-surface-800 border border-zinc-700/70 text-zinc-100 rounded-2xl rounded-bl-sm'"
+                        class="max-w-[78%] px-4 py-2.5 shadow-sm">
+                        <div class="text-xs leading-relaxed whitespace-pre-wrap break-words" x-text="msg.body"></div>
+                        <div :class="msg.direction === 'outbound' ? 'text-indigo-200/80' : 'text-zinc-500'"
+                             class="mt-1 text-[10px] font-mono text-right" x-text="msg.timestamp"></div>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+
+                <!-- Reply Input -->
+                <div class="p-3.5 border-t border-zinc-800/80 bg-surface-900/70 flex items-center gap-2">
+                  <input type="text"
+                         x-model="replyText"
+                         @keydown.enter="sendInboxReply()"
+                         placeholder="Type SMS reply..."
+                         class="flex-1 bg-surface-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500" />
+                  <button @click="sendInboxReply()"
+                          :disabled="sendingReply || !replyText.trim()"
+                          class="px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold transition-colors">
+                    <span x-text="sendingReply ? 'Sending...' : 'Send'"></span>
+                  </button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: AUTOMATION & FOLLOW-UPS ==================== -->
+        <section x-show="activeTab === 'automation'" class="space-y-5 max-w-4xl">
+          <!-- Auto-Reply Card -->
+          <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-5 space-y-4">
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <h2 class="text-sm font-semibold text-white">Auto-Reply on "YES"</h2>
+                <p class="text-xs text-zinc-400">Automatically send your link when a lead replies with positive keywords</p>
+              </div>
+              <button type="button"
+                      @click="settings.auto_reply_enabled = settings.auto_reply_enabled === '1' ? '0' : '1'"
+                      :class="settings.auto_reply_enabled === '1' ? 'bg-indigo-600' : 'bg-zinc-700'"
+                      class="w-11 h-6 rounded-full relative transition-colors shrink-0">
+                <span :class="settings.auto_reply_enabled === '1' ? 'translate-x-5' : 'translate-x-1'"
+                      class="block w-4 h-4 rounded-full bg-white transition-transform"></span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Trigger Keywords (comma-separated)</label>
+                <input type="text" x-model="settings.auto_reply_keywords"
+                       class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 font-mono focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Opt-Out Keywords (auto-blocks lead)</label>
+                <input type="text" x-model="settings.optout_keywords"
+                       class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 font-mono focus:outline-none focus:border-indigo-500" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Auto-Reply Message (supports {name} & your website link)</label>
+              <textarea x-model="settings.auto_reply_text" rows="3"
+                        class="w-full bg-surface-950 border border-zinc-800 rounded-lg p-3 text-xs text-zinc-200 focus:outline-none focus:border-indigo-500"></textarea>
+            </div>
+          </div>
+
+          <!-- Follow-Up Card -->
+          <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-5 space-y-4">
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <h2 class="text-sm font-semibold text-white">No-Reply Follow-Up Sequence</h2>
+                <p class="text-xs text-zinc-400">Send one automatic follow-up if the contact hasn't replied after X hours</p>
+              </div>
+              <button type="button"
+                      @click="settings.followup_enabled = settings.followup_enabled === '1' ? '0' : '1'"
+                      :class="settings.followup_enabled === '1' ? 'bg-indigo-600' : 'bg-zinc-700'"
+                      class="w-11 h-6 rounded-full relative transition-colors shrink-0">
+                <span :class="settings.followup_enabled === '1' ? 'translate-x-5' : 'translate-x-1'"
+                      class="block w-4 h-4 rounded-full bg-white transition-transform"></span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Follow-Up Delay (Hours)</label>
+                <input type="number" min="1" x-model="settings.followup_delay_hours"
+                       class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 font-mono focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Follow-Up Message ({name} supported)</label>
+                <textarea x-model="settings.followup_text" rows="2"
+                          class="w-full bg-surface-950 border border-zinc-800 rounded-lg p-3 text-xs text-zinc-200 focus:outline-none focus:border-indigo-500"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Drip Delay Card -->
+          <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-5 space-y-4">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Drip Delay Throttle</h2>
+              <p class="text-xs text-zinc-400">Randomized wait time between outbound messages to protect Gmail reputation</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Minimum Delay (seconds)</label>
+                <input type="number" min="5" x-model="settings.min_delay"
+                       class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 font-mono focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Maximum Delay (seconds)</label>
+                <input type="number" min="5" x-model="settings.max_delay"
+                       class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 font-mono focus:outline-none focus:border-indigo-500" />
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button @click="saveSettings()"
+                    :disabled="savingSettings"
+                    class="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-semibold transition-colors">
+              <span x-text="savingSettings ? 'Saving...' : 'Save Automation Settings'"></span>
+            </button>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5: SMTP ACCOUNTS ==================== -->
+        <section x-show="activeTab === 'accounts'" class="space-y-6">
+          <!-- Add Account Form -->
+          <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-5 space-y-4">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Connect Gmail SMTP / IMAP Account</h2>
+              <p class="text-xs text-zinc-400">Spaces in 16-digit Gmail App Passwords are automatically cleaned before saving</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Label</label>
+                <input type="text" x-model="newAccount.label" placeholder="Sender #1"
+                       class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Gmail Address</label>
+                <input type="email" x-model="newAccount.email" placeholder="outreach@gmail.com"
+                       class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">16-Digit App Password</label>
+                <input type="password" x-model="newAccount.app_password" placeholder="abcd efgh ijkl mnop"
+                       class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 font-mono focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Daily Limit</label>
+                <input type="number" min="1" x-model="newAccount.daily_limit"
+                       class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 font-mono focus:outline-none focus:border-indigo-500" />
+              </div>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button @click="addAccount()"
+                      class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors">
+                + Save Gmail Account
+              </button>
+            </div>
+          </div>
+
+          <!-- Connected Accounts List -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <template x-if="accounts.length === 0">
+              <div class="md:col-span-2 bg-surface-900 border border-zinc-800/80 rounded-xl p-8 text-center text-xs text-zinc-500">
+                No Gmail accounts connected yet. Add at least one above to start sending campaigns.
+              </div>
+            </template>
+            <template x-for="acc in accounts" :key="acc.id">
+              <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-5 space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-sm font-semibold text-white" x-text="acc.label || 'Gmail Account'"></span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                            x-text="acc.status"></span>
+                    </div>
+                    <div class="text-xs font-mono text-zinc-400 mt-1" x-text="acc.email"></div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button @click="testAccount(acc.id)"
+                            :disabled="testingAccountId === acc.id"
+                            class="px-2.5 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-xs text-zinc-200 transition-colors">
+                      <span x-text="testingAccountId === acc.id ? 'Testing...' : 'Test Connection'"></span>
+                    </button>
+                    <button @click="deleteAccount(acc.id)"
+                            class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs text-rose-400 transition-colors">
+                      Delete
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between text-xs mb-1.5">
+                    <span class="text-zinc-400">Daily Send Quota</span>
+                    <span class="font-mono text-zinc-200" x-text="`${acc.sent_today} / ${acc.daily_limit}`"></span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-surface-950 overflow-hidden border border-zinc-800">
+                    <div class="h-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all"
+                         :style="`width: ${Math.min(100, Math.round((acc.sent_today / Math.max(1, acc.daily_limit)) * 100))}%`"></div>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 6: BLOCKLIST ==================== -->
+        <section x-show="activeTab === 'blocklist'" class="space-y-6 max-w-4xl">
+          <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-5 space-y-4">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Add Number to Blocklist</h2>
+              <p class="text-xs text-zinc-400">Blocked numbers are skipped automatically in all campaigns, follow-ups, and replies</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <input type="text" x-model="newBlock.phone" placeholder="Phone (e.g. 4155550199)"
+                     class="bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 font-mono focus:outline-none focus:border-indigo-500" />
+              <input type="text" x-model="newBlock.gateway_email" placeholder="Gateway email (optional)"
+                     class="bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 font-mono focus:outline-none focus:border-indigo-500" />
+              <div class="flex gap-2">
+                <input type="text" x-model="newBlock.reason" placeholder="Reason (e.g. Manual DNC)"
+                       class="flex-1 bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-indigo-500" />
+                <button @click="addBlocklist()"
+                        class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition-colors shrink-0">
+                  Block
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-surface-900 border border-zinc-800/80 rounded-xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-zinc-800/80 flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-white">Blocked Contacts (<span x-text="blocklist.length"></span>)</h3>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-surface-950/50 border-b border-zinc-800/80 text-[11px] uppercase text-zinc-500">
+                  <tr>
+                    <th class="py-3 px-4">Phone</th>
+                    <th class="py-3 px-4">Gateway Email</th>
+                    <th class="py-3 px-4">Reason</th>
+                    <th class="py-3 px-4">Date</th>
+                    <th class="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-800/60">
+                  <template x-if="blocklist.length === 0">
+                    <tr>
+                      <td colspan="5" class="py-8 text-center text-zinc-500">Blocklist is empty.</td>
+                    </tr>
+                  </template>
+                  <template x-for="item in blocklist" :key="item.id">
+                    <tr>
+                      <td class="py-2.5 px-4 font-mono text-zinc-200" x-text="formatPhone(item.phone) || '-'"></td>
+                      <td class="py-2.5 px-4 font-mono text-zinc-400" x-text="item.gateway_email || '-'"></td>
+                      <td class="py-2.5 px-4 text-rose-300" x-text="item.reason || '-'"></td>
+                      <td class="py-2.5 px-4 font-mono text-zinc-500" x-text="item.created_at || '-'"></td>
+                      <td class="py-2.5 px-4 text-right">
+                        <button @click="removeBlocklist(item.id)"
+                                class="px-2.5 py-1 rounded bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-zinc-300 text-xs">
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0">
+    <template x-for="t in toasts" :key="t.id">
+      <div :class="{
+        'bg-emerald-950/95 border-emerald-500/40 text-emerald-200': t.type === 'success',
+        'bg-rose-950/95 border-rose-500/40 text-rose-200': t.type === 'error',
+        'bg-surface-900/95 border-zinc-700 text-zinc-200': t.type === 'info'
+      }" class="pointer-events-auto border rounded-xl px-4 py-3 shadow-xl backdrop-blur-md text-xs flex items-center justify-between gap-3">
+        <span x-text="t.message"></span>
+        <button @click="toasts = toasts.filter(x => x.id !== t.id)" class="text-zinc-400 hover:text-white">&times;</button>
+      </div>
+    </template>
+  </div>
+
+  <script>
+    function smsApp() {
+      return {
+        activeTab: 'dashboard',
+        mobileNavOpen: false,
+        apiUrl: localStorage.getItem('sms_api_url') || 'https://sms-backend-live.onrender.com',
+        apiUrlInput: localStorage.getItem('sms_api_url') || 'https://sms-backend-live.onrender.com',
+        connected: false,
+        testingConnection: false,
+
+        navItems: [
+          {
+            id: 'dashboard',
+            label: 'Dashboard',
+            svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>'
+          },
+          {
+            id: 'campaign',
+            label: 'New Campaign',
+            svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>'
+          },
+          {
+            id: 'inbox',
+            label: 'SMS Inbox',
+            svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'
+          },
+          {
+            id: 'automation',
+            label: 'Automation & Follow-ups',
+            svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>'
+          },
+          {
+            id: 'accounts',
+            label: 'SMTP Accounts',
+            svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>'
+          },
+          {
+            id: 'blocklist',
+            label: 'Blocklist',
+            svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>'
+          }
+        ],
+
+        health: {
+          queue_paused: false,
+          stats: {
+            total_sent: 0,
+            pending: 0,
+            failed: 0,
+            blocked: 0,
+            replies_received: 0,
+            active_accounts: 0
+          }
+        },
+
+        leads: [],
+        leadFilter: 'all',
+
+        campaign: {
+          raw_text: '',
+          carrier_mode: 'auto',
+          message_template: 'Hey {name}, quick question — want me to text over that preview link?',
+          preview: []
+        },
+        launchingCampaign: false,
+        _previewTimer: null,
+
+        threads: [],
+        inboxSearch: '',
+        selectedThreadId: null,
+        replyText: '',
+        sendingReply: false,
+        readMarkers: JSON.parse(localStorage.getItem('sms_read_markers') || '{}'),
+
+        settings: {
+          min_delay: '45',
+          max_delay: '90',
+          auto_reply_enabled: '1',
+          auto_reply_keywords: 'yes,send,sure,link,interested,ok',
+          auto_reply_text: 'Here is your preview link: https://example.com - Let me know your thoughts!',
+          optout_keywords: 'stop,unsubscribe,cancel,quit,end',
+          followup_enabled: '0',
+          followup_delay_hours: '24',
+          followup_text: 'Hi {name}, just following up on my last text. Want me to send that link over?'
+        },
+        savingSettings: false,
+
+        accounts: [],
+        newAccount: { label: '', email: '', app_password: '', daily_limit: 50 },
+        testingAccountId: null,
+
+        blocklist: [],
+        newBlock: { phone: '', gateway_email: '', reason: 'Manual block' },
+
+        toasts: [],
+        _pollHandle: null,
+
+        init() {
+          if (window.lucide) window.lucide.createIcons();
+          this.saveAndTestConnection(true);
+          this._pollHandle = setInterval(() => {
+            if (this.connected) {
+              this.fetchHealth(true);
+              if (this.activeTab === 'dashboard') this.fetchLeads();
+              if (this.activeTab === 'inbox') this.fetchInbox();
+            }
+          }, 8000);
+        },
+
+        currentTabTitle() {
+          const found = this.navItems.find(n => n.id === this.activeTab);
+          return found ? found.label : 'Dashboard';
+        },
+
+        switchTab(tabId) {
+          this.activeTab = tabId;
+          this.mobileNavOpen = false;
+          this.$nextTick(() => {
+            if (window.lucide) window.lucide.createIcons();
+          });
+          if (!this.connected) return;
+          if (tabId === 'dashboard') { this.fetchHealth(true); this.fetchLeads(); }
+          if (tabId === 'inbox') this.fetchInbox();
+          if (tabId === 'automation') this.fetchSettings();
+          if (tabId === 'accounts') this.fetchAccounts();
+          if (tabId === 'blocklist') this.fetchBlocklist();
+        },
+
+        toast(message, type = 'info') {
+          const id = Date.now() + Math.random();
+          this.toasts.push({ id, message, type });
+          setTimeout(() => {
+            this.toasts = this.toasts.filter(t => t.id !== id);
+          }, 3800);
+        },
+
+        cleanUrl(u) {
+          return String(u || '').trim().replace(/\/+$/, '');
+        },
+
+        async apiFetch(path, options = {}) {
+          const base = this.cleanUrl(this.apiUrl);
+          if (!base) throw new Error('Backend URL is empty');
+          const resp = await fetch(`${base}${path}`, {
+            headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+            ...options
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            throw new Error(data.error || `HTTP ${resp.status}`);
+          }
+          return data;
+        },
+
+        async saveAndTestConnection(silent = false) {
+          const cleaned = this.cleanUrl(this.apiUrlInput) || 'https://sms-backend-live.onrender.com';
+          this.apiUrl = cleaned;
+          this.apiUrlInput = cleaned;
+          localStorage.setItem('sms_api_url', cleaned);
+
+          this.testingConnection = true;
+          try {
+            await this.fetchHealth(true);
+            this.connected = true;
+            await this.refreshAll();
+            if (!silent) this.toast('Connected to backend successfully', 'success');
+          } catch (err) {
+            this.connected = false;
+            if (!silent) this.toast(`Connection failed: ${err.message}`, 'error');
+          } finally {
+            this.testingConnection = false;
+          }
+        },
+
+        async refreshAll() {
+          await Promise.allSettled([
+            this.fetchHealth(true),
+            this.fetchLeads(),
+            this.fetchInbox(),
+            this.fetchSettings(),
+            this.fetchAccounts(),
+            this.fetchBlocklist()
+          ]);
+        },
+
+        async fetchHealth(silent = false) {
+          try {
+            const data = await this.apiFetch('/api/health');
+            this.health = data;
+            this.connected = true;
+          } catch (err) {
+            this.connected = false;
+            if (!silent) throw err;
+            throw err;
+          }
+        },
+
+        async toggleQueuePause() {
+          try {
+            const endpoint = this.health.queue_paused ? '/api/campaigns/resume' : '/api/campaigns/pause';
+            const res = await this.apiFetch(endpoint, { method: 'POST' });
+            this.health.queue_paused = res.queue_paused;
+            this.toast(res.queue_paused ? 'Drip queue paused' : 'Drip queue resumed', 'info');
+          } catch (err) {
+            this.toast(err.message, 'error');
+          }
+        },
+
+        async fetchLeads() {
+          try {
+            const data = await this.apiFetch(`/api/leads?status=${encodeURIComponent(this.leadFilter)}&limit=150`);
+            this.leads = data.leads || [];
+          } catch (_) {}
+        },
+
+        // ---------------- Campaign & CSV ----------------
+        handleCsvUpload(event) {
+          const file = event.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const text = String(e.target?.result || '');
+            const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            if (!lines.length) return;
+
+            const parsedLines = [];
+            lines.forEach((line, idx) => {
+              const cols = this.parseCsvRow(line);
+              if (idx === 0 && cols.some(c => /phone|number|mobile/i.test(c))) {
+                return; // skip header row
+              }
+              if (cols.length >= 2) {
+                const c0Digits = cols[0].replace(/\D/g, '');
+                const c1Digits = cols[1].replace(/\D/g, '');
+                if (c0Digits.length >= 10 && c1Digits.length < 10) {
+                  parsedLines.push(`${cols[1]}, ${cols[0]}`);
+                } else {
+                  parsedLines.push(`${cols[0]}, ${cols[1]}`);
+                }
+              } else if (cols.length === 1) {
+                parsedLines.push(cols[0]);
+              }
+            });
+            this.campaign.raw_text = parsedLines.join('\n');
+            this.previewLeads();
+            this.toast(`Loaded ${parsedLines.length} rows from CSV`, 'success');
+            event.target.value = '';
+          };
+          reader.readAsText(file);
+        },
+
+        parseCsvRow(line) {
+          const result = [];
+          let cur = '';
+          let inQuotes = false;
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') {
+              inQuotes = !inQuotes;
+            } else if (ch === ',' && !inQuotes) {
+              result.push(cur.trim());
+              cur = '';
+            } else {
+              cur += ch;
+            }
+          }
+          result.push(cur.trim());
+          return result;
+        },
+
+        debouncedPreviewLeads() {
+          clearTimeout(this._previewTimer);
+          this._previewTimer = setTimeout(() => this.previewLeads(), 300);
+        },
+
+        async previewLeads() {
+          if (!this.campaign.raw_text.trim()) {
+            this.campaign.preview = [];
+            return;
+          }
+          if (this.connected) {
+            try {
+              const res = await this.apiFetch('/api/leads/preview', {
+                method: 'POST',
+                body: JSON.stringify({
+                  raw_text: this.campaign.raw_text,
+                  carrier_mode: this.campaign.carrier_mode
+                })
+              });
+              this.campaign.preview = res.leads || [];
+              return;
+            } catch (_) {}
+          }
+          // Offline fallback preview
+          const lines = this.campaign.raw_text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          this.campaign.preview = lines.map(line => {
+            const parts = line.includes(',') ? line.split(',') : ['', line];
+            const name = parts[0].trim();
+            const digits = (parts[1] || '').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1');
+            const valid = digits.length === 10;
+            return {
+              name,
+              phone: digits || line,
+              carrier: this.campaign.carrier_mode === 'auto' ? 'Connect backend to detect' : this.campaign.carrier_mode,
+              gateway_email: valid && this.campaign.carrier_mode !== 'auto' ? `${digits}@...` : '-',
+              valid,
+              error: valid ? '' : 'Invalid length'
+            };
+          });
+        },
+
+        insertNameVariable() {
+          const el = this.$refs.campaignMsgBox;
+          const tag = '{name}';
+          if (!el) {
+            this.campaign.message_template += tag;
+            return;
+          }
+          const start = el.selectionStart ?? this.campaign.message_template.length;
+          const end = el.selectionEnd ?? this.campaign.message_template.length;
+          const val = this.campaign.message_template;
+          this.campaign.message_template = val.slice(0, start) + tag + val.slice(end);
+          this.$nextTick(() => {
+            el.focus();
+            el.setSelectionRange(start + tag.length, start + tag.length);
+          });
+        },
+
+        hasUrlInMessage(msg) {
+          return /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|co|ai|app|dev)\b)/i.test(msg || '');
+        },
+
+        previewRecipientName() {
+          const first = this.campaign.preview.find(p => p.name) || this.campaign.preview[0];
+          return (first && first.name) ? first.name : 'Alex Rivera';
+        },
+
+        previewRecipientPhone() {
+          const first = this.campaign.preview[0];
+          return first ? this.formatPhone(first.phone) : '(415) 555-0142';
+        },
+
+        previewRecipientInitials() {
+          const name = this.previewRecipientName();
+          return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'A';
+        },
+
+        previewCarrierLabel() {
+          const first = this.campaign.preview[0];
+          return first && first.carrier ? first.carrier : 'US SMS Gateway';
+        },
+
+        renderedPreviewMessage() {
+          const name = (this.campaign.preview[0]?.name || '').trim() || 'Alex';
+          return (this.campaign.message_template || 'Your message preview will appear here...')
+            .replaceAll('{name}', name);
+        },
+
+        async launchCampaign() {
+          if (!this.connected) {
+            this.toast('Connect your Python backend first', 'error');
+            return;
+          }
+          if (!this.campaign.raw_text.trim()) {
+            this.toast('Paste at least one phone number', 'error');
+            return;
+          }
+          if (!this.campaign.message_template.trim()) {
+            this.toast('Enter a campaign message', 'error');
+            return;
+          }
+          this.launchingCampaign = true;
+          try {
+            const res = await this.apiFetch('/api/campaigns/launch', {
+              method: 'POST',
+              body: JSON.stringify({
+                raw_text: this.campaign.raw_text,
+                carrier_mode: this.campaign.carrier_mode,
+                message_template: this.campaign.message_template
+              })
+            });
+            this.toast(`Queued ${res.queued} leads (${res.skipped_blocked} blocked, ${res.failed} failed)`, 'success');
+            this.campaign.raw_text = '';
+            this.campaign.preview = [];
+            await this.fetchHealth(true);
+            await this.fetchLeads();
+            this.switchTab('dashboard');
+          } catch (err) {
+            this.toast(err.message, 'error');
+          } finally {
+            this.launchingCampaign = false;
+          }
+        },
+
+        // ---------------- Inbox ----------------
+        async fetchInbox() {
+          try {
+            const data = await this.apiFetch('/api/inbox');
+            this.threads = data.threads || [];
+            if (!this.selectedThreadId && this.threads.length > 0) {
+              this.selectThread(this.threads[0]);
+            } else if (this.selectedThreadId) {
+              const cur = this.activeThread();
+              if (cur && this.activeTab === 'inbox') {
+                this.markThreadRead(cur);
+              }
+            }
+          } catch (_) {}
+        },
+
+        filteredThreads() {
+          const q = this.inboxSearch.trim().toLowerCase();
+          if (!q) return this.threads;
+          return this.threads.filter(t =>
+            (t.name || '').toLowerCase().includes(q) ||
+            (t.phone || '').includes(q) ||
+            (t.gateway_email || '').toLowerCase().includes(q) ||
+            (t.last_message || '').toLowerCase().includes(q)
+          );
+        },
+
+        activeThread() {
+          return this.threads.find(t => t.thread_id === this.selectedThreadId) || null;
+        },
+
+        selectThread(thread) {
+          this.selectedThreadId = thread.thread_id;
+          this.markThreadRead(thread);
+          this.$nextTick(() => {
+            const box = this.$refs.chatScroll;
+            if (box) box.scrollTop = box.scrollHeight;
+          });
+        },
+
+        markThreadRead(thread) {
+          this.readMarkers[thread.thread_id] = thread.last_message_id;
+          localStorage.setItem('sms_read_markers', JSON.stringify(this.readMarkers));
+        },
+
+        isThreadUnread(thread) {
+          if (thread.last_direction !== 'inbound') return false;
+          const seenId = this.readMarkers[thread.thread_id] || 0;
+          return thread.last_message_id > seenId;
+        },
+
+        totalUnreadCount() {
+          return this.threads.filter(t => this.isThreadUnread(t)).length;
+        },
+
+        async sendInboxReply() {
+          const thread = this.activeThread();
+          const body = this.replyText.trim();
+          if (!thread || !body || this.sendingReply) return;
+          this.sendingReply = true;
+          try {
+            await this.apiFetch('/api/inbox/reply', {
+              method: 'POST',
+              body: JSON.stringify({
+                phone: thread.phone,
+                gateway_email: thread.gateway_email,
+                body
+              })
+            });
+            this.replyText = '';
+            await this.fetchInbox();
+            this.$nextTick(() => {
+              const box = this.$refs.chatScroll;
+              if (box) box.scrollTop = box.scrollHeight;
+            });
+          } catch (err) {
+            this.toast(err.message, 'error');
+          } finally {
+            this.sendingReply = false;
+          }
+        },
+
+        // ---------------- Settings ----------------
+        async fetchSettings() {
+          try {
+            const data = await this.apiFetch('/api/settings');
+            if (data.settings) {
+              this.settings = { ...this.settings, ...data.settings };
+            }
+          } catch (_) {}
+        },
+
+        async saveSettings() {
+          const minD = parseInt(this.settings.min_delay, 10) || 45;
+          const maxD = parseInt(this.settings.max_delay, 10) || 90;
+          if (minD > maxD) {
+            this.toast('Minimum delay cannot exceed maximum delay', 'error');
+            return;
+          }
+          this.savingSettings = true;
+          try {
+            const res = await this.apiFetch('/api/settings', {
+              method: 'POST',
+              body: JSON.stringify(this.settings)
+            });
+            this.settings = { ...this.settings, ...res.settings };
+            this.toast('Automation settings saved', 'success');
+          } catch (err) {
+            this.toast(err.message, 'error');
+          } finally {
+            this.savingSettings = false;
+          }
+        },
+
+        // ---------------- Accounts ----------------
+        async fetchAccounts() {
+          try {
+            const data = await this.apiFetch('/api/accounts');
+            this.accounts = data.accounts || [];
+          } catch (_) {}
+        },
+
+        async addAccount() {
+          if (!this.newAccount.email.trim() || !this.newAccount.app_password.trim()) {
+            this.toast('Gmail address and App Password are required', 'error');
+            return;
+          }
+          try {
+            await this.apiFetch('/api/accounts', {
+              method: 'POST',
+              body: JSON.stringify(this.newAccount)
+            });
+            this.newAccount = { label: '', email: '', app_password: '', daily_limit: 50 };
+            await this.fetchAccounts();
+            await this.fetchHealth(true);
+            this.toast('Gmail account saved (spaces auto-cleaned)', 'success');
+          } catch (err) {
+            this.toast(err.message, 'error');
+          }
+        },
+
+        async testAccount(id) {
+          this.testingAccountId = id;
+          try {
+            const res = await this.apiFetch('/api/accounts/test', {
+              method: 'POST',
+              body: JSON.stringify({ account_id: id })
+            });
+            this.toast(res.message || 'SMTP & IMAP connection verified!', 'success');
+          } catch (err) {
+            this.toast(`Test failed: ${err.message}`, 'error');
+          } finally {
+            this.testingAccountId = null;
+          }
+        },
+
+        async deleteAccount(id) {
+          try {
+            await this.apiFetch(`/api/accounts/${id}`, { method: 'DELETE' });
+            await this.fetchAccounts();
+            await this.fetchHealth(true);
+            this.toast('Account removed', 'info');
+          } catch (err) {
+            this.toast(err.message, 'error');
+          }
+        },
+
+        // ---------------- Blocklist ----------------
+        async fetchBlocklist() {
+          try {
+            const data = await this.apiFetch('/api/blocklist');
+            this.blocklist = data.blocklist || [];
+          } catch (_) {}
+        },
+
+        async addBlocklist() {
+          if (!this.newBlock.phone.trim() && !this.newBlock.gateway_email.trim()) {
+            this.toast('Enter a phone number or gateway email', 'error');
+            return;
+          }
+          try {
+            await this.apiFetch('/api/blocklist', {
+              method: 'POST',
+              body: JSON.stringify(this.newBlock)
+            });
+            this.newBlock = { phone: '', gateway_email: '', reason: 'Manual block' };
+            await this.fetchBlocklist();
+            this.toast('Added to blocklist', 'success');
+          } catch (err) {
+            this.toast(err.message, 'error');
+          }
+        },
+
+        async removeBlocklist(id) {
+          try {
+            await this.apiFetch(`/api/blocklist/${id}`, { method: 'DELETE' });
+            await this.fetchBlocklist();
+            this.toast('Removed from blocklist', 'info');
+          } catch (err) {
+            this.toast(err.message, 'error');
+          }
+        },
+
+        // ---------------- Formatting ----------------
+        formatPhone(p) {
+          const d = String(p || '').replace(/\D/g, '');
+          if (d.length === 10) return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+          return p || '';
+        },
+
+        shortTime(ts) {
+          if (!ts) return '';
+          const parts = String(ts).split(' ');
+          return parts[1] ? parts[1].slice(0, 5) : ts;
+        }
+      };
+    }
+  </script>
+</body>
+</html>
