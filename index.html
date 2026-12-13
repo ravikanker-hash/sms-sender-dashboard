@@ -907,41 +907,44 @@
   </div>
 
   
-        <section x-show="activeTab === 'ai_closer'" class="space-y-6">
-          <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
+        
+        <section x-show="activeTab === 'ai_closer'" class="space-y-4">
+          <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 class="text-base font-semibold text-white">🤖 24/7 Autonomous AI Closer & Boss Center</h2>
-                <p id="aiCloserStats" class="text-xs text-zinc-400 mt-1">Click Refresh or open tab to load live status...</p>
+                <p id="aiCloserStats" class="text-xs text-zinc-400 mt-0.5">Loading live status...</p>
               </div>
               <div class="flex flex-wrap gap-2">
                 <button type="button" onclick="aiRefresh()" class="px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-xs text-zinc-200">Refresh</button>
                 <button type="button" onclick="aiBackupGithub()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs text-white font-medium">Sync Memory to GitHub</button>
               </div>
             </div>
-            <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-zinc-800/70">
-              <label class="inline-flex items-center gap-2 text-sm text-zinc-200 cursor-pointer">
-                <input type="checkbox" id="aiEnabledChk" class="rounded border-zinc-700 bg-surface-800">
-                <span>Enable 24/7 AI Autopilot</span>
+
+            <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-zinc-800/70">
+              <label class="inline-flex items-center gap-2 text-sm text-zinc-200 cursor-pointer select-none">
+                <input type="checkbox" id="aiEnabledChk" class="w-4 h-4 rounded border-zinc-700 bg-surface-800 accent-emerald-500">
+                <span>24/7 AI Autopilot (ON / OFF)</span>
               </label>
-              <input type="password" id="aiGeminiKey" placeholder="Paste Gemini API Key" class="px-3 py-1.5 rounded-lg bg-surface-950 border border-zinc-700 text-sm text-white min-w-[220px]">
+              <input type="password" id="aiGeminiKey" placeholder="Paste Gemini API Key (AIza...)" class="flex-1 min-w-[210px] px-3 py-1.5 rounded-lg bg-surface-950 border border-zinc-700 text-sm text-white">
               <button type="button" onclick="aiSaveCfg()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm text-white font-medium">Save AI Config</button>
-              <span id="aiMsg" class="text-xs text-emerald-400"></span>
             </div>
-            <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-zinc-800/70">
+            <div id="aiMsg" class="text-xs text-emerald-400 min-h-[16px]"></div>
+
+            <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-zinc-800/70">
               <input type="file" id="aiCsvFile" accept=".csv,text/csv" class="text-xs text-zinc-300">
               <button type="button" onclick="aiUploadCsv()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs text-white font-medium">Upload Leads CSV</button>
-              <span class="text-[11px] text-zinc-500">Auto-locks working US gateway (@txt.att.net, @vtext.com, @tmomail.net, etc.) if carrier blank.</span>
+              <span class="text-[11px] text-zinc-400">Auto-locks working US gateway (@txt.att.net, @vtext.com, @tmomail.net, etc.) if carrier blank.</span>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-6 bg-surface-900 border border-zinc-800/80 rounded-xl p-5 space-y-3">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-6 bg-surface-900 border border-zinc-800/80 rounded-xl p-4 space-y-3">
               <div class="flex items-center justify-between">
                 <h3 class="text-sm font-semibold text-white">🧠 Mai-Baap AI Boss Chat (Live DB + Brain)</h3>
-                <span class="text-[11px] text-zinc-500">Owner Only</span>
+                <span class="text-[11px] text-zinc-400">Owner Only</span>
               </div>
-              <div id="bossChatLog" class="h-72 overflow-y-auto space-y-2.5 p-3 rounded-lg bg-surface-950 border border-zinc-800 text-xs">
+              <div id="bossChatLog" class="h-64 overflow-y-auto space-y-2 p-3 rounded-lg bg-surface-950 border border-zinc-800 text-xs">
                 <div class="text-zinc-400">AI Boss ready. Ask about leads, replies, escalations, errors, brain.txt, or say "AI on karo / AI off karo".</div>
               </div>
               <div class="flex gap-2">
@@ -950,7 +953,7 @@
               </div>
             </div>
 
-            <div class="lg:col-span-6 bg-surface-900 border border-zinc-800/80 rounded-xl p-5 space-y-3">
+            <div class="lg:col-span-6 bg-surface-900 border border-zinc-800/80 rounded-xl p-4 space-y-3">
               <div class="flex items-center justify-between">
                 <h3 class="text-sm font-semibold text-white">📘 brain.txt Playbook</h3>
                 <div class="flex gap-2">
@@ -958,7 +961,7 @@
                   <button type="button" onclick="aiSaveBrain()" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-xs text-white">Save</button>
                 </div>
               </div>
-              <textarea id="aiBrainBox" rows="12" placeholder="brain.txt rules..." class="w-full p-3 rounded-lg bg-surface-950 border border-zinc-800 text-xs text-zinc-200 font-mono"></textarea>
+              <textarea id="aiBrainBox" rows="11" placeholder="brain.txt rules..." class="w-full p-3 rounded-lg bg-surface-950 border border-zinc-800 text-xs text-zinc-200 font-mono"></textarea>
             </div>
           </div>
         </section>
@@ -1595,69 +1598,145 @@
     }
   </script>
 
+
 <script>
-async function aiRefresh(){
+function aiBaseUrl(){
   try{
-    const r=await fetch("/api/ai-closer/status"); if(!r.ok) return;
-    const d=await r.json();
-    const chk=document.getElementById("aiEnabledChk"); if(chk) chk.checked=!!d.enabled;
-    const st=d.stats||{};
-    const el=document.getElementById("aiCloserStats");
-    if(el) el.textContent="AI: "+(d.enabled?"ON":"OFF")+" | Key: "+(d.has_key?"SET":"MISSING")+" | Total: "+(st.total||0)+" | New: "+(st.new||0)+" | Replied: "+(st.replied||0)+" | Escalated: "+(st.escalated||0)+" | 24h: "+(st.sent_24h||0)+"/50 | US Window: "+(st.in_window?"OPEN":"CLOSED");
+    const root=document.querySelector("[x-data]");
+    if(root && window.Alpine){
+      const d=Alpine.$data(root);
+      if(d && d.backendUrl) return String(d.backendUrl).replace(/\/+$/,"");
+    }
   }catch(e){}
+  const saved=localStorage.getItem("sms_backend_url") || localStorage.getItem("backendUrl") || "";
+  if(saved && saved.startsWith("http")) return saved.replace(/\/+$/,"");
+  if(location.hostname.includes("vercel.app")) return "https://sms-backend-live.onrender.com";
+  return "";
+}
+function aiApi(path, opts){
+  const base=aiBaseUrl();
+  return fetch((base ? base : "") + path, opts);
+}
+function aiSetMsg(txt, isErr){
+  const el=document.getElementById("aiMsg");
+  if(!el) return;
+  el.className="text-xs min-h-[16px] " + (isErr ? "text-rose-400" : "text-emerald-400");
+  el.textContent=txt||"";
+}
+async function aiRefresh(){
+  const el=document.getElementById("aiCloserStats");
+  try{
+    const r=await aiApi("/api/ai-closer/status");
+    const d=await r.json();
+    if(!r.ok){
+      if(el) el.textContent="Backend status error: "+(d.error||r.status);
+      return;
+    }
+    const chk=document.getElementById("aiEnabledChk");
+    if(chk) chk.checked=!!d.enabled;
+    const st=d.stats||{};
+    if(el) el.textContent="AI: "+(d.enabled?"ON":"OFF")+" | Key: "+(d.has_key?"SET":"MISSING")+" | Total: "+(st.total||0)+" | New: "+(st.new||0)+" | Replied: "+(st.replied||0)+" | Escalated: "+(st.escalated||0)+" | 24h: "+(st.sent_24h||0)+"/"+(d.daily_quota||50)+" | US Window: "+(st.in_window?"OPEN":"CLOSED");
+  }catch(e){
+    if(el) el.textContent="Offline / waking Render backend...";
+  }
 }
 async function aiSaveCfg(){
   const enabled=!!document.getElementById("aiEnabledChk").checked;
   const gemini_api_key=document.getElementById("aiGeminiKey").value.trim();
-  const body={enabled}; if(gemini_api_key) body.gemini_api_key=gemini_api_key;
-  const r=await fetch("/api/ai-closer/config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-  const d=await r.json();
-  document.getElementById("aiMsg").textContent="Saved (AI: "+(d.enabled?"ON":"OFF")+", Key: "+(d.has_key?"SET":"NONE")+")";
-  if(gemini_api_key) document.getElementById("aiGeminiKey").value="";
-  aiRefresh();
+  const body={enabled};
+  if(gemini_api_key) body.gemini_api_key=gemini_api_key;
+  aiSetMsg("Saving AI config...", false);
+  try{
+    const r=await aiApi("/api/ai-closer/config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const d=await r.json();
+    if(!r.ok){aiSetMsg("Error: "+(d.error||r.status), true); return;}
+    aiSetMsg("Saved! AI: "+(d.enabled?"ON":"OFF")+" | Key: "+(d.has_key?"SET":"NONE"), false);
+    if(gemini_api_key) document.getElementById("aiGeminiKey").value="";
+    aiRefresh();
+  }catch(e){
+    aiSetMsg("Network error: "+e, true);
+  }
 }
 async function aiUploadCsv(){
   const f=document.getElementById("aiCsvFile").files[0];
-  if(!f){document.getElementById("aiMsg").textContent="Select a CSV file first";return;}
-  const fd=new FormData(); fd.append("file",f);
-  const r=await fetch("/api/ai-closer/upload-csv",{method:"POST",body:fd});
-  const d=await r.json();
-  document.getElementById("aiMsg").textContent="Imported +"+(d.added||0)+" ("+(d.skipped||0)+" skipped)";
-  aiRefresh();
+  if(!f){aiSetMsg("Please select a CSV file first", true); return;}
+  const fd=new FormData();
+  fd.append("file",f);
+  aiSetMsg("Uploading CSV & locking US gateways...", false);
+  try{
+    const r=await aiApi("/api/ai-closer/upload-csv",{method:"POST",body:fd});
+    const d=await r.json();
+    if(!r.ok){aiSetMsg("Upload failed: "+(d.error||r.status), true); return;}
+    aiSetMsg("Imported +"+(d.added||0)+" leads ("+(d.skipped||0)+" skipped)", false);
+    aiRefresh();
+  }catch(e){
+    aiSetMsg("Upload error: "+e, true);
+  }
 }
 async function aiLoadBrain(){
-  const r=await fetch("/api/ai-closer/brain"); if(!r.ok) return;
-  const d=await r.json();
-  const box=document.getElementById("aiBrainBox"); if(box) box.value=d.brain_text||"";
+  try{
+    const r=await aiApi("/api/ai-closer/brain");
+    if(!r.ok) return;
+    const d=await r.json();
+    const box=document.getElementById("aiBrainBox");
+    if(box && typeof d.brain_text === "string") box.value=d.brain_text;
+  }catch(e){}
 }
 async function aiSaveBrain(){
   const brain_text=document.getElementById("aiBrainBox").value;
-  const r=await fetch("/api/ai-closer/brain",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({brain_text})});
-  const d=await r.json();
-  document.getElementById("aiMsg").textContent="Saved brain.txt ("+(d.size||0)+" chars)";
+  aiSetMsg("Saving brain.txt...", false);
+  try{
+    const r=await aiApi("/api/ai-closer/brain",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({brain_text})});
+    const d=await r.json();
+    if(!r.ok){aiSetMsg("Error: "+(d.error||r.status), true); return;}
+    aiSetMsg("Saved brain.txt ("+(d.size||0)+" chars)", false);
+  }catch(e){
+    aiSetMsg("Save error: "+e, true);
+  }
 }
 async function aiBackupGithub(){
-  document.getElementById("aiMsg").textContent="Syncing memory to GitHub...";
-  const r=await fetch("/api/ai-closer/backup-github",{method:"POST"});
-  const d=await r.json();
-  document.getElementById("aiMsg").textContent=d.ok ? (d.pushed_github ? "GitHub Memory Synced ("+d.leads_count+" leads)" : "Saved locally") : ("Error: "+(d.error||"failed"));
+  aiSetMsg("Syncing memory & brain.txt to GitHub...", false);
+  try{
+    const r=await aiApi("/api/ai-closer/backup-github",{method:"POST"});
+    const d=await r.json();
+    if(!r.ok){aiSetMsg("Sync failed: "+(d.error||r.status), true); return;}
+    aiSetMsg(d.pushed_github ? "GitHub Memory Synced ("+(d.leads_count||0)+" leads)" : "Saved locally", false);
+  }catch(e){
+    aiSetMsg("Sync error: "+e, true);
+  }
 }
 async function aiSendBossChat(){
   const inp=document.getElementById("bossChatInput");
   const log=document.getElementById("bossChatLog");
-  const msg=(inp.value||"").trim(); if(!msg) return;
+  const msg=(inp.value||"").trim();
+  if(!msg) return;
   inp.value="";
   log.innerHTML += "<div class='text-sky-300'><b>You:</b> "+msg.replace(/</g,"&lt;")+"</div>";
+  const thinkingId="bossThink_"+Date.now();
+  log.innerHTML += "<div id='"+thinkingId+"' class='text-zinc-400 italic'>AI Boss thinking...</div>";
   log.scrollTop=log.scrollHeight;
-  const r=await fetch("/api/ai-closer/boss-chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:msg})});
-  const d=await r.json();
-  const ans=(d.reply||d.error||"No response").replace(/</g,"&lt;").replace(/
+  try{
+    const r=await aiApi("/api/ai-closer/boss-chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:msg})});
+    const d=await r.json();
+    const th=document.getElementById(thinkingId);
+    if(th) th.remove();
+    const rawAns=(d.reply||d.error||("HTTP "+r.status));
+    const ans=String(rawAns).replace(/</g,"&lt;").replace(/\n/g,"<br>").replace(/
 /g,"<br>");
-  log.innerHTML += "<div class='p-2 rounded bg-surface-900 border border-zinc-800 text-zinc-200'><b class='text-emerald-400'>AI Boss:</b><br>"+ans+"</div>";
+    log.innerHTML += "<div class='p-2 rounded bg-surface-900 border border-zinc-800 text-zinc-200'><b class='text-emerald-400'>AI Boss:</b><br>"+ans+"</div>";
+  }catch(e){
+    const th=document.getElementById(thinkingId);
+    if(th) th.remove();
+    log.innerHTML += "<div class='text-rose-400'><b>Error:</b> "+String(e).replace(/</g,"&lt;")+"</div>";
+  }
   log.scrollTop=log.scrollHeight;
   aiRefresh();
 }
-document.addEventListener("DOMContentLoaded", ()=>{ setTimeout(()=>{aiRefresh();aiLoadBrain();},400); });
+setInterval(()=>{
+  const panel=document.getElementById("aiCloserStats");
+  if(panel && panel.offsetParent !== null) aiRefresh();
+}, 12000);
+setTimeout(()=>{aiRefresh();aiLoadBrain();}, 600);
 </script>
 
 </body>
