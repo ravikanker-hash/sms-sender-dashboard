@@ -1805,92 +1805,50 @@
     }
   </script>
 
-<div id="guaranteed_otp_modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:99999;align-items:center;justify-content:center;padding:16px;">
-  <div style="background:#111827;border:1px solid #10b981;border-radius:14px;padding:22px;max-width:380px;width:100%;color:#fff;box-shadow:0 20px 40px rgba(0,0,0,0.7);">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <h3 style="margin:0;color:#10b981;font-size:18px;">Verify Your Email</h3>
-      <button onclick="document.getElementById('guaranteed_otp_modal').style.display='none'" style="background:none;border:none;color:#9ca3af;font-size:22px;cursor:pointer;">&times;</button>
-    </div>
-    <p id="gotp_status" style="margin:0 0 12px;font-size:13px;color:#34d399;background:rgba(16,185,129,0.12);padding:8px 10px;border-radius:8px;">OTP Sent! Check your email inbox (or Spam).</p>
-    <input id="gotp_email" type="email" placeholder="Your Email" style="width:100%;padding:10px;border-radius:8px;border:1px solid #374151;background:#09090b;color:#fff;margin-bottom:10px;box-sizing:border-box;">
-    <input id="gotp_code" type="text" maxlength="6" placeholder="Enter 6-Digit OTP" style="width:100%;padding:12px;border-radius:8px;border:1px solid #10b981;background:#09090b;color:#fff;font-size:18px;letter-spacing:4px;text-align:center;margin-bottom:12px;box-sizing:border-box;">
-    <button onclick="submitGuaranteedOtp()" style="width:100%;padding:11px;border-radius:8px;border:none;background:#10b981;color:#052e16;font-weight:700;font-size:15px;cursor:pointer;margin-bottom:8px;">Verify & Activate Account</button>
-    <button onclick="resendGuaranteedOtp()" style="width:100%;padding:8px;border-radius:8px;border:1px solid #374151;background:transparent;color:#d1d5db;font-size:13px;cursor:pointer;">Resend OTP</button>
+
+<div id="personal_pass_gate" style="position:fixed;inset:0;background:#09090b;z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif;">
+  <div style="background:#111827;border:1px solid #1f2937;border-radius:16px;padding:28px 24px;max-width:360px;width:100%;text-align:center;box-shadow:0 25px 50px rgba(0,0,0,0.8);">
+    <div style="width:48px;height:48px;border-radius:12px;background:rgba(16,185,129,0.15);color:#10b981;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:22px;font-weight:700;">🔒</div>
+    <h2 style="margin:0 0 6px;color:#f9fafb;font-size:20px;">PulseSMS Personal</h2>
+    <p style="margin:0 0 18px;color:#9ca3af;font-size:13px;">Enter your password to access dashboard</p>
+    <input id="pp_input" type="password" placeholder="Enter Password" onkeydown="if(event.key==='Enter')unlockPersonalApp()" style="width:100%;padding:12px 14px;border-radius:10px;border:1px solid #374151;background:#09090b;color:#fff;font-size:15px;margin-bottom:12px;box-sizing:border-box;outline:none;">
+    <p id="pp_err" style="display:none;margin:0 0 10px;color:#f87171;font-size:13px;">Wrong password!</p>
+    <button onclick="unlockPersonalApp()" style="width:100%;padding:12px;border-radius:10px;border:none;background:#10b981;color:#052e16;font-weight:700;font-size:15px;cursor:pointer;">Unlock Dashboard</button>
   </div>
 </div>
 <script>
-function getDeviceFingerprint() {
-  let dfp = localStorage.getItem("psms_dfp");
-  if (!dfp) {
-    const raw = [navigator.userAgent, screen.width + "x" + screen.height, Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.language].join("|");
-    let h = 0;
-    for (let i = 0; i < raw.length; i++) { h = ((h << 5) - h) + raw.charCodeAt(i); h |= 0; }
-    dfp = "DEV-" + Math.abs(h).toString(36) + "-" + Math.random().toString(36).slice(2, 7);
-    localStorage.setItem("psms_dfp", dfp);
+(function() {
+  const PASS = "Ravi@3365";
+  function hideAnySaaSLogin() {
+    // Hide any old email/OTP auth overlays if present
+    ['authModal','auth_modal','loginModal','login_modal','signupModal','otp_verify_box'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+    document.querySelectorAll('[id*="auth"], [class*="auth-modal"], [class*="login-overlay"]').forEach(el => {
+      if (el.id !== 'personal_pass_gate' && (el.innerText.includes('Sign Up') || el.innerText.includes('OTP') || el.innerText.includes('Create Account'))) {
+        el.style.display = 'none';
+      }
+    });
   }
-  return dfp;
-}
-function openGuaranteedOtp(email, msg) {
-  const m = document.getElementById("guaranteed_otp_modal");
-  if (!m) return;
-  if (email) document.getElementById("gotp_email").value = email;
-  if (msg) document.getElementById("gotp_status").innerText = msg;
-  m.style.display = "flex";
-}
-async function submitGuaranteedOtp() {
-  const email = document.getElementById("gotp_email").value.trim();
-  const otp = document.getElementById("gotp_code").value.trim();
-  const st = document.getElementById("gotp_status");
-  if (!email || otp.length < 4) { st.style.color="#f87171"; st.innerText="Please enter email and 6-digit OTP."; return; }
-  st.style.color="#34d399"; st.innerText="Verifying OTP...";
-  const r = await fetch("https://sms-backend-live.onrender.com/api/auth/verify-otp", {
-    method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({email, otp, device_id: getDeviceFingerprint()})
-  });
-  const d = await r.json();
-  if (r.ok && d.token) {
-    localStorage.setItem("token", d.token);
-    if (localStorage.getItem("psms_token") !== null) localStorage.setItem("psms_token", d.token);
-    st.innerText = "Verified! Logging you in...";
-    setTimeout(() => location.reload(), 600);
-  } else { st.style.color="#f87171"; st.innerText = d.error || "Invalid OTP"; }
-}
-async function resendGuaranteedOtp() {
-  const email = document.getElementById("gotp_email").value.trim();
-  const st = document.getElementById("gotp_status");
-  if (!email) { st.style.color="#f87171"; st.innerText="Enter your email first."; return; }
-  st.style.color="#34d399"; st.innerText="Sending fresh OTP...";
-  const r = await fetch("https://sms-backend-live.onrender.com/api/auth/resend-otp", {
-    method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({email, device_id: getDeviceFingerprint()})
-  });
-  const d = await r.json();
-  if (r.ok) { st.style.color="#34d399"; st.innerText = "OTP Sent! Check your email inbox (or Spam)."; }
-  else { st.style.color="#f87171"; st.innerText = d.error || "Failed to send OTP"; }
-}
-(function(){
-  const origFetch = window.fetch;
-  window.fetch = async function(url, opts) {
-    let reqEmail = "";
-    if (typeof url === "string" && url.includes("/api/auth/") && opts && opts.body && typeof opts.body === "string") {
-      try {
-        const b = JSON.parse(opts.body);
-        reqEmail = b.email || "";
-        b.device_id = getDeviceFingerprint();
-        opts.body = JSON.stringify(b);
-      } catch(e) {}
+  window.unlockPersonalApp = function() {
+    const val = (document.getElementById('pp_input').value || '').trim();
+    if (val === PASS) {
+      sessionStorage.setItem('psms_unlocked', '1');
+      localStorage.setItem('psms_unlocked', '1');
+      document.getElementById('personal_pass_gate').style.display = 'none';
+      hideAnySaaSLogin();
+    } else {
+      const err = document.getElementById('pp_err');
+      err.style.display = 'block';
     }
-    const res = await origFetch.apply(this, arguments);
-    if (typeof url === "string" && (url.includes("/api/auth/register") || url.includes("/api/auth/signup") || url.includes("/api/auth/login"))) {
-      try {
-        const data = await res.clone().json();
-        if (data && (data.otp_required || data.pending_verification || ((url.includes("register") || url.includes("signup")) && res.ok))) {
-          openGuaranteedOtp(data.email || reqEmail, data.message || "OTP Sent! Check your email inbox (or Spam).");
-        }
-      } catch(e) {}
-    }
-    return res;
   };
+  window.addEventListener('DOMContentLoaded', () => {
+    hideAnySaaSLogin();
+    if (localStorage.getItem('psms_unlocked') === '1') {
+      document.getElementById('personal_pass_gate').style.display = 'none';
+    }
+  });
 })();
 </script>
 
