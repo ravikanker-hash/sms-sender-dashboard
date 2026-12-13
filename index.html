@@ -1616,14 +1616,38 @@ function aiBaseUrl(){
   if(location.hostname.includes("vercel.app")) return "https://sms-backend-live.onrender.com";
   return "";
 }
+function aiMasterPwd(){
+  try{
+    const el=document.querySelector("[x-data]");
+    if(el && window.Alpine){
+      const d=Alpine.$data(el);
+      if(d){
+        for(const k of ["masterPassword","master_password","password","pwd","authToken","token"]){
+          if(d[k]) return String(d[k]);
+        }
+      }
+    }
+  }catch(e){}
+  for(const k of ["sms_master_password","master_password","masterPassword","sms_pwd"]){
+    const v=localStorage.getItem(k)||sessionStorage.getItem(k);
+    if(v) return v;
+  }
+  return "";
+}
 async function aiApi(path, opts){
   const b=aiBaseUrl();
-  const r=await fetch((b?b:"")+path, opts);
+  const o=Object.assign({}, opts||{});
+  const h=Object.assign({}, o.headers||{});
+  const pwd=aiMasterPwd();
+  if(pwd && !h["X-Master-Password"]) h["X-Master-Password"]=pwd;
+  o.headers=h;
+  const r=await fetch((b?b:"")+path, o);
   const t=await r.text();
   let j={};
   try{j=JSON.parse(t);}catch(e){j={error:t||("HTTP "+r.status)};}
   j._ok=r.ok;
-  if(!r.ok && !j.error) j.error="HTTP "+r.status;
+  if(r.status===401){const p2=prompt("Enter X-Master-Password for AI Boss:");if(p2){localStorage.setItem("sms_master_password",p2.trim());return aiApi(path,opts);}}
+if(!r.ok && !j.error) j.error="HTTP "+r.status;
   return j;
 }
 function aiSetMsg(m, err){
