@@ -389,6 +389,50 @@
   }
 })();
 </script>
+
+<style id="nuke_saas_css">
+  #authModal, #auth_modal, #loginModal, #login_modal, #signupModal, #otp_verify_box,
+  #headerAuthBox, #userCreditBox, #creditBadge, .auth-btn, .auth-modal, .credit-pill,
+  [id*="auth"], [id*="login"], [id*="signup"], [id*="credit"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    width: 0 !important;
+    height: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+  }
+  #only_pass_gate, #only_pass_gate * {
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+  #only_pass_gate {
+    display: flex !important;
+    width: auto !important;
+    height: auto !important;
+  }
+</style>
+<script>
+(function() {
+  const BAD_TEXTS = ["sign in", "sign up", "login", "register", "create account", "verify otp", "resend otp", "free credits", "credits:"];
+  function nukeAuthElements() {
+    const gate = document.getElementById("only_pass_gate");
+    document.querySelectorAll("button, a, span, div, p, li, label").forEach(el => {
+      if (gate && (el === gate || gate.contains(el))) return;
+      if (el.children.length === 0) {
+        const t = (el.textContent || "").trim().toLowerCase();
+        if (BAD_TEXTS.some(b => t === b || (t.length < 25 && (t.includes("sign in") || t.includes("sign up") || t.includes("create account"))))) {
+          el.remove();
+        }
+      }
+    });
+  }
+  setInterval(nukeAuthElements, 250);
+  window.addEventListener("DOMContentLoaded", nukeAuthElements);
+})();
+</script>
+
 </head>
 <body class="bg-surface-950 text-zinc-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200"
       x-data="smsApp()" x-init="init()" x-cloak>
