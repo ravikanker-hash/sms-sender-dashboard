@@ -33,9 +33,12 @@
     ::-webkit-scrollbar-thumb:hover { background: #3b4259; }
   </style>
 
+
+
+
 <script>
 (function() {
-    const savedPass = localStorage.getItem("sms_master_pass") || "";
+    const BACKEND = "https://onrender.com";
     const origFetch = window.fetch;
     window.fetch = function(url, opts = {}) {
         opts.headers = Object.assign({}, opts.headers || {}, {
@@ -49,37 +52,57 @@
             return res;
         });
     };
+
     window.addEventListener("DOMContentLoaded", () => {
-        // Hide API URL input bar from top header
+        // Hide API bar and Connect button cleanly
         document.querySelectorAll("input").forEach(el => {
-            if ((el.value && el.value.includes("onrender.com")) || (el.placeholder && el.placeholder.toLowerCase().includes("localhost"))) {
-                const parent = el.closest("div");
-                if (parent) parent.style.display = "none";
+            if ((el.value && (el.value.includes("onrender.com") || el.value.includes("lhr.life") || el.value.includes("localhost"))) || (el.placeholder && el.placeholder.toLowerCase().includes("api"))) {
+                const box = el.closest("div");
+                if (box) box.style.display = "none";
             }
         });
         document.querySelectorAll("button").forEach(btn => {
-            if (btn.textContent && btn.textContent.includes("Connect / Test")) {
+            if (btn.textContent && btn.textContent.includes("Connect")) {
                 btn.style.display = "none";
             }
         });
-        // Show Lock Screen if not logged in
-        if (!savedPass) {
+
+        // Password Lock Screen
+        if (!localStorage.getItem("sms_master_pass")) {
             const overlay = document.createElement("div");
             overlay.style.cssText = "position:fixed;inset:0;background:#09090b;z-index:99999;display:flex;align-items:center;justify-content:center;font-family:sans-serif;padding:20px;";
             overlay.innerHTML = `
-                <div style="background:#18181b;border:1px solid #27272a;padding:28px;border-radius:16px;max-width:360px;width:100%;text-align:center;color:#fff;">
+                <div style="background:#18181b;border:1px solid #27272a;padding:28px;border-radius:16px;max-width:360px;width:100%;text-align:center;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
                     <h2 style="font-size:20px;font-weight:700;margin-bottom:6px;">Private SMS System</h2>
-                    <p style="font-size:13px;color:#a1a1aa;margin-bottom:18px;">Enter your secret password to unlock</p>
-                    <input id="lock_inp" type="password" placeholder="Enter Master Password" style="width:100%;padding:12px;border-radius:10px;border:1px solid #3f3f46;background:#09090b;color:#fff;margin-bottom:12px;outline:none;" />
-                    <button id="lock_btn" style="width:100%;padding:12px;border-radius:10px;border:none;background:#6366f1;color:#fff;font-weight:600;cursor:pointer;">Unlock Dashboard</button>
+                    <p style="font-size:13px;color:#a1a1aa;margin-bottom:18px;">Enter password to unlock dashboard</p>
+                    <input id="lock_inp" type="password" placeholder="Enter Password" style="width:100%;padding:12px;border-radius:10px;border:1px solid #3f3f46;background:#09090b;color:#fff;margin-bottom:10px;outline:none;box-sizing:border-box;" />
+                    <p id="lock_err" style="color:#f87171;font-size:12px;margin-bottom:10px;display:none;">Galat Password! Dobara try karein.</p>
+                    <button id="lock_btn" style="width:100%;padding:12px;border-radius:10px;border:none;background:#6366f1;color:#fff;font-weight:600;cursor:pointer;">Unlock</button>
                 </div>
             `;
             document.body.appendChild(overlay);
-            document.getElementById("lock_btn").onclick = () => {
+            document.getElementById("lock_btn").onclick = async () => {
                 const val = document.getElementById("lock_inp").value.trim();
-                if (val) {
-                    localStorage.setItem("sms_master_pass", val);
-                    location.reload();
+                const btn = document.getElementById("lock_btn");
+                const err = document.getElementById("lock_err");
+                if (!val) return;
+                btn.textContent = "Checking...";
+                err.style.display = "none";
+                try {
+                    const r = await origFetch(BACKEND + "/api/accounts", {
+                        headers: { "X-Master-Password": val }
+                    });
+                    if (r.status === 200) {
+                        localStorage.setItem("sms_master_pass", val);
+                        location.reload();
+                    } else {
+                        err.style.display = "block";
+                        btn.textContent = "Unlock";
+                    }
+                } catch (e) {
+                    err.textContent = "Server starting, 10 sec ruk kar try karein.";
+                    err.style.display = "block";
+                    btn.textContent = "Unlock";
                 }
             };
         }
