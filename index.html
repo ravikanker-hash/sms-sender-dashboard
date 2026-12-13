@@ -32,91 +32,6 @@
     ::-webkit-scrollbar-thumb { background: #272b3a; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #3b4259; }
   </style>
-
-
-
-
-
-
-
-
-
-
-<script>
-(function() {
-    const BACKEND = "https://" + "sms-backend-live" + ".onrender.com";
-    const origFetch = window.fetch;
-    window.fetch = function(url, opts = {}) {
-        const pw = localStorage.getItem("sms_master_pass") || "";
-        if (!pw && !String(url).includes("/api/health")) {
-            return Promise.resolve(new Response(JSON.stringify({error: "Locked"}), {status: 401}));
-        }
-        opts.headers = Object.assign({}, opts.headers || {}, {
-            "X-Master-Password": pw
-        });
-        return origFetch(url, opts);
-    };
-
-    window.addEventListener("DOMContentLoaded", () => {
-        // Hide API bar cleanly
-        document.querySelectorAll("input").forEach(el => {
-            if (el.id !== "master_pw_field" && ((el.value && (el.value.includes("onrender.com") || el.value.includes("localhost"))) || (el.placeholder && el.placeholder.toLowerCase().includes("api")))) {
-                const box = el.closest("div");
-                if (box) box.style.display = "none";
-            }
-        });
-        document.querySelectorAll("button").forEach(btn => {
-            if (btn.id !== "lock_btn" && btn.textContent && btn.textContent.includes("Connect")) {
-                btn.style.display = "none";
-            }
-        });
-
-        if (!localStorage.getItem("sms_master_pass")) {
-            const overlay = document.createElement("div");
-            overlay.id = "master_lock_overlay";
-            overlay.style.cssText = "position:fixed;inset:0;background:#09090b;z-index:2147483647;display:flex;align-items:center;justify-content:center;font-family:sans-serif;padding:20px;";
-            overlay.innerHTML = `
-                <div style="background:#18181b;border:1px solid #27272a;padding:28px;border-radius:16px;max-width:360px;width:100%;text-align:center;color:#fff;">
-                    <h2 style="font-size:20px;font-weight:700;margin-bottom:6px;">Private SMS System</h2>
-                    <p style="font-size:13px;color:#a1a1aa;margin-bottom:18px;">Enter password to unlock</p>
-                    <input id="master_pw_field" type="text" placeholder="Type Password Here" style="width:100%;padding:14px;font-size:16px;border-radius:10px;border:1px solid #6366f1;background:#09090b;color:#fff;margin-bottom:12px;outline:none;box-sizing:border-box;" />
-                    <p id="lock_err" style="color:#f87171;font-size:12px;margin-bottom:10px;display:none;">Galat Password! Dobara try karein.</p>
-                    <button id="lock_btn" type="button" style="width:100%;padding:14px;font-size:16px;border-radius:10px;border:none;background:#6366f1;color:#fff;font-weight:600;cursor:pointer;">Unlock</button>
-                </div>
-            `;
-            document.body.appendChild(overlay);
-
-            document.getElementById("lock_btn").onclick = async () => {
-                const val = document.getElementById("master_pw_field").value.trim();
-                const btn = document.getElementById("lock_btn");
-                const err = document.getElementById("lock_err");
-                if (!val) return;
-                btn.textContent = "Checking...";
-                err.style.display = "none";
-                try {
-                    const r = await origFetch(BACKEND + "/api/accounts", {
-                        headers: { "X-Master-Password": val }
-                    });
-                    if (r.status === 200) {
-                        localStorage.setItem("sms_master_pass", val);
-                        overlay.remove();
-                        location.reload();
-                    } else {
-                        err.textContent = "Galat Password! Dobara try karein.";
-                        err.style.display = "block";
-                        btn.textContent = "Unlock";
-                    }
-                } catch (e) {
-                    err.textContent = "Network error, dubara try karein.";
-                    err.style.display = "block";
-                    btn.textContent = "Unlock";
-                }
-            };
-        }
-    });
-})();
-</script>
-
 </head>
 <body class="bg-surface-950 text-zinc-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200"
       x-data="smsApp()" x-init="init()" x-cloak>
@@ -223,6 +138,12 @@
                     class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-medium transition-colors flex items-center gap-1.5">
               <i data-lucide="plug" class="w-3.5 h-3.5"></i>
               <span x-text="testingConnection ? 'Testing...' : 'Connect / Test'"></span>
+            </button>
+            <button @click="openAuthModal()"
+                    class="px-2.5 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-zinc-200 text-xs font-medium transition-colors flex items-center gap-1.5"
+                    title="Set Backend Master Password">
+              <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+              <span x-text="masterPassword ? 'Unlocked' : 'Unlock'"></span>
             </button>
             <span :class="connected
               ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
@@ -902,69 +823,122 @@
           </div>
         </section>
 
+        <!-- ==================== TAB 7: AI BOSS & AUTONOMOUS CLOSER ==================== -->
+        <section x-show="activeTab === 'ai_closer'" class="space-y-4">
+          <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-sm font-bold text-white">🤖 24/7 Autonomous AI Closer & Boss Center</div>
+                <div id="aiCloserStats" class="text-xs text-zinc-400 mt-1">Loading live status...</div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="aiRefresh()"
+                        class="px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-zinc-100 text-xs font-medium transition-colors">
+                  Refresh
+                </button>
+                <button type="button" onclick="aiBackupGithub()"
+                        class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors">
+                  Sync Memory to GitHub
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-zinc-800/80">
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-zinc-200 cursor-pointer">
+                <input type="checkbox" id="aiEnabledChk" class="w-4 h-4 accent-emerald-500 rounded">
+                <span>24/7 AI ON/OFF</span>
+              </label>
+              <input type="password" id="aiGeminiKey" placeholder="Gemini API Key (AIza...)"
+                     class="flex-1 min-w-[200px] bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
+              <button type="button" onclick="aiSaveCfg()"
+                      class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors">
+                Save AI Config
+              </button>
+            </div>
+
+            <div id="aiMsg" class="text-xs text-emerald-400 min-h-[16px]"></div>
+
+            <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-zinc-800/80">
+              <input type="file" id="aiCsvFile" accept=".csv,text/csv" class="text-xs text-zinc-300 max-w-[230px]">
+              <button type="button" onclick="aiUploadCsv()"
+                      class="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition-colors">
+                Upload Leads CSV
+              </button>
+              <span class="text-[11px] text-zinc-400">Auto-locks working US gateway (@txt.att.net, @vtext.com, @tmomail.net) if carrier blank.</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-4 sm:p-5 flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-bold text-white">🧠 Mai-Baap AI Boss Chat</span>
+                <span class="text-[11px] text-zinc-400">Owner Only</span>
+              </div>
+              <div id="bossChatLog" class="h-64 overflow-y-auto p-3 rounded-lg bg-surface-950 border border-zinc-800 text-xs text-zinc-200 flex flex-col gap-2">
+                <div class="text-zinc-400">AI Boss ready. Ask about leads, replies, escalations, errors, brain.txt, or say "AI on karo / AI off karo".</div>
+              </div>
+              <div class="flex gap-2">
+                <input type="text" id="bossChatInput" onkeydown="if(event.key==='Enter')aiSendBossChat()"
+                       placeholder="Ask AI Boss anything..."
+                       class="flex-1 bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                <button type="button" onclick="aiSendBossChat()"
+                        class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors">
+                  Send
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-4 sm:p-5 flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-bold text-white">📘 brain.txt Playbook</span>
+                <div class="flex gap-2">
+                  <button type="button" onclick="aiLoadBrain()"
+                          class="px-2.5 py-1 rounded-md bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-zinc-200 text-xs">
+                    Load
+                  </button>
+                  <button type="button" onclick="aiSaveBrain()"
+                          class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
+                    Save
+                  </button>
+                </div>
+              </div>
+              <textarea id="aiBrainBox" rows="11" placeholder="brain.txt rules..."
+                        class="w-full p-3 rounded-lg bg-surface-950 border border-zinc-800 text-zinc-200 font-mono text-xs focus:outline-none focus:border-indigo-500"></textarea>
+            </div>
+          </div>
+        </section>
+
       </main>
     </div>
   </div>
 
-  
-        
-        
-        
-        
-
-  <section x-show="activeTab === 'ai_closer'" style="display:flex;flex-direction:column;gap:14px;padding:4px 0;">
-  <div style="background:#121318;border:1px solid #27272a;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px;">
-    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-      <div>
-        <div style="font-size:15px;font-weight:700;color:#fff;">🤖 24/7 Autonomous AI Closer & Boss Center</div>
-        <div id="aiCloserStats" style="font-size:12px;color:#a1a1aa;margin-top:3px;">Loading live status...</div>
+  <!-- Master Password Unlock Modal -->
+  <div x-show="authModalOpen" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface-900 border border-zinc-800 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+      <div class="text-center space-y-1">
+        <h2 class="text-lg font-bold text-white">Private SMS System</h2>
+        <p class="text-xs text-zinc-400">Enter Backend Master Password to unlock API access</p>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;">
-        <button type="button" onclick="aiRefresh()" style="padding:7px 12px;border-radius:8px;background:#27272a;color:#f4f4f5;border:1px solid #3f3f46;font-size:12px;">Refresh</button>
-        <button type="button" onclick="aiBackupGithub()" style="padding:7px 12px;border-radius:8px;background:#4f46e5;color:#fff;border:none;font-size:12px;font-weight:600;">Sync Memory to GitHub</button>
-      </div>
-    </div>
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:10px;border-top:1px solid #27272a;">
-      <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#e4e4e7;">
-        <input type="checkbox" id="aiEnabledChk" style="width:16px;height:16px;accent-color:#10b981;">
-        <span>24/7 AI ON/OFF</span>
-      </label>
-      <input type="password" id="aiGeminiKey" placeholder="Gemini API Key (AIza...)" style="flex:1;min-width:190px;padding:8px 10px;border-radius:8px;background:#09090b;border:1px solid #3f3f46;color:#fff;font-size:13px;">
-      <button type="button" onclick="aiSaveCfg()" style="padding:8px 14px;border-radius:8px;background:#10b981;color:#fff;border:none;font-size:13px;font-weight:600;">Save AI Config</button>
-    </div>
-    <div id="aiMsg" style="font-size:12px;color:#34d399;min-height:14px;"></div>
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:10px;border-top:1px solid #27272a;">
-      <input type="file" id="aiCsvFile" accept=".csv,text/csv" style="font-size:12px;color:#d4d4d8;max-width:210px;">
-      <button type="button" onclick="aiUploadCsv()" style="padding:7px 12px;border-radius:8px;background:#0284c7;color:#fff;border:none;font-size:12px;font-weight:600;">Upload Leads CSV</button>
-      <span style="font-size:11px;color:#a1a1aa;">Auto-locks working US gateway (@txt.att.net, @vtext.com, @tmomail.net) if carrier blank.</span>
-    </div>
-  </div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;">
-    <div style="background:#121318;border:1px solid #27272a;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;">
-        <span style="font-size:14px;font-weight:700;color:#fff;">🧠 Mai-Baap AI Boss Chat</span>
-        <span style="font-size:11px;color:#a1a1aa;">Owner Only</span>
-      </div>
-      <div id="bossChatLog" style="height:230px;overflow-y:auto;padding:10px;border-radius:8px;background:#09090b;border:1px solid #27272a;font-size:12px;color:#e4e4e7;display:flex;flex-direction:column;gap:8px;">
-        <div style="color:#a1a1aa;">AI Boss ready. Ask about leads, replies, escalations, errors, brain.txt, or say "AI on karo / AI off karo".</div>
-      </div>
-      <div style="display:flex;gap:8px;">
-        <input type="text" id="bossChatInput" onkeydown="if(event.key==='Enter')aiSendBossChat()" placeholder="Ask AI Boss anything..." style="flex:1;padding:8px 10px;border-radius:8px;background:#09090b;border:1px solid #3f3f46;color:#fff;font-size:12px;">
-        <button type="button" onclick="aiSendBossChat()" style="padding:8px 14px;border-radius:8px;background:#10b981;color:#fff;border:none;font-size:12px;font-weight:600;">Send</button>
-      </div>
-    </div>
-    <div style="background:#121318;border:1px solid #27272a;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;">
-        <span style="font-size:14px;font-weight:700;color:#fff;">📘 brain.txt Playbook</span>
-        <div style="display:flex;gap:6px;">
-          <button type="button" onclick="aiLoadBrain()" style="padding:5px 10px;border-radius:6px;background:#27272a;color:#e4e4e5;border:1px solid #3f3f46;font-size:11px;">Load</button>
-          <button type="button" onclick="aiSaveBrain()" style="padding:5px 10px;border-radius:6px;background:#10b981;color:#fff;border:none;font-size:11px;font-weight:600;">Save</button>
+      <div class="space-y-3">
+        <input type="password"
+               x-model="authInput"
+               @keydown.enter="submitMasterPassword()"
+               placeholder="Enter Master Password"
+               class="w-full bg-surface-950 border border-indigo-500/60 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-400" />
+        <p x-show="authError" x-text="authError" class="text-xs text-rose-400 text-center"></p>
+        <div class="flex gap-2">
+          <button type="button" x-show="masterPassword" @click="authModalOpen = false"
+                  class="px-3 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-zinc-300 text-xs font-medium">
+            Cancel
+          </button>
+          <button type="button" @click="submitMasterPassword()" :disabled="authChecking"
+                  class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-semibold transition-colors">
+            <span x-text="authChecking ? 'Checking...' : 'Unlock'"></span>
+          </button>
         </div>
       </div>
-      <textarea id="aiBrainBox" rows="10" placeholder="brain.txt rules..." style="width:100%;padding:10px;border-radius:8px;background:#09090b;border:1px solid #27272a;color:#e4e4e7;font-family:monospace;font-size:12px;box-sizing:border-box;"></textarea>
     </div>
   </div>
-</section>
   <!-- Toast Notifications -->
   <div class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0">
     <template x-for="t in toasts" :key="t.id">
@@ -986,6 +960,11 @@
         mobileNavOpen: false,
         apiUrl: localStorage.getItem('sms_api_url') || 'https://sms-backend-live.onrender.com',
         apiUrlInput: localStorage.getItem('sms_api_url') || 'https://sms-backend-live.onrender.com',
+        masterPassword: localStorage.getItem('sms_master_password') || localStorage.getItem('sms_master_pass') || '',
+        authModalOpen: false,
+        authInput: '',
+        authError: '',
+        authChecking: false,
         connected: false,
         testingConnection: false,
 
@@ -1083,14 +1062,67 @@
 
         init() {
           if (window.lucide) window.lucide.createIcons();
+          if (!this.masterPassword) {
+            this.authModalOpen = true;
+          }
           this.saveAndTestConnection(true);
           this._pollHandle = setInterval(() => {
-            if (this.connected) {
+            if (this.connected && this.masterPassword) {
               this.fetchHealth(true);
               if (this.activeTab === 'dashboard') this.fetchLeads();
               if (this.activeTab === 'inbox') this.fetchInbox();
+              if (this.activeTab === 'ai_closer') aiRefresh();
             }
           }, 8000);
+        },
+
+        openAuthModal() {
+          this.authInput = this.masterPassword || '';
+          this.authError = '';
+          this.authModalOpen = true;
+        },
+
+        async submitMasterPassword() {
+          const val = (this.authInput || '').trim();
+          if (!val) {
+            this.authError = 'Please enter password';
+            return;
+          }
+          this.authChecking = true;
+          this.authError = '';
+          try {
+            const base = this.cleanUrl(this.apiUrl) || 'https://sms-backend-live.onrender.com';
+            const r = await fetch(`${base}/api/accounts`, {
+              headers: { 'X-Master-Password': val }
+            });
+            if (r.status === 200) {
+              this.setMasterPassword(val);
+              this.authModalOpen = false;
+              this.toast('Unlocked successfully', 'success');
+              await this.refreshAll();
+              aiRefresh();
+              aiLoadBrain();
+            } else if (r.status === 401) {
+              this.authError = 'Wrong Master Password. Please try again.';
+            } else {
+              this.authError = `Server returned HTTP ${r.status}`;
+            }
+          } catch (err) {
+            this.authError = `Network error: ${err.message}`;
+          } finally {
+            this.authChecking = false;
+          }
+        },
+
+        setMasterPassword(pwd) {
+          this.masterPassword = pwd || '';
+          if (pwd) {
+            localStorage.setItem('sms_master_password', pwd);
+            localStorage.setItem('sms_master_pass', pwd);
+          } else {
+            localStorage.removeItem('sms_master_password');
+            localStorage.removeItem('sms_master_pass');
+          }
         },
 
         currentTabTitle() {
@@ -1104,6 +1136,10 @@
           this.$nextTick(() => {
             if (window.lucide) window.lucide.createIcons();
           });
+          if (tabId === 'ai_closer') {
+            aiRefresh();
+            aiLoadBrain();
+          }
           if (!this.connected) return;
           if (tabId === 'dashboard') { this.fetchHealth(true); this.fetchLeads(); }
           if (tabId === 'inbox') this.fetchInbox();
@@ -1127,11 +1163,24 @@
         async apiFetch(path, options = {}) {
           const base = this.cleanUrl(this.apiUrl);
           if (!base) throw new Error('Backend URL is empty');
+          const pwd = this.masterPassword || localStorage.getItem('sms_master_password') || localStorage.getItem('sms_master_pass') || '';
+          const headers = { ...(options.headers || {}) };
+          if (!(options.body instanceof FormData) && !headers['Content-Type']) {
+            headers['Content-Type'] = 'application/json';
+          }
+          if (pwd && !headers['X-Master-Password']) {
+            headers['X-Master-Password'] = pwd;
+          }
           const resp = await fetch(`${base}${path}`, {
-            headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-            ...options
+            ...options,
+            headers
           });
           const data = await resp.json().catch(() => ({}));
+          if (resp.status === 401) {
+            this.authError = 'Session locked or wrong password.';
+            this.authModalOpen = true;
+            throw new Error(data.error || 'Unauthorized (401)');
+          }
           if (!resp.ok) {
             throw new Error(data.error || `HTTP ${resp.status}`);
           }
@@ -1148,7 +1197,11 @@
           try {
             await this.fetchHealth(true);
             this.connected = true;
-            await this.refreshAll();
+            if (this.masterPassword) {
+              await this.refreshAll();
+              aiRefresh();
+              aiLoadBrain();
+            }
             if (!silent) this.toast('Connected to backend successfully', 'success');
           } catch (err) {
             this.connected = false;
@@ -1595,133 +1648,215 @@
         }
       };
     }
+
+    // ---------------- AI Closer & Boss Center Helpers ----------------
+    function aiCtx() {
+      try {
+        const el = document.querySelector('[x-data]');
+        if (el && window.Alpine) return Alpine.$data(el);
+      } catch (_) {}
+      return null;
+    }
+
+    function aiBaseUrl() {
+      const d = aiCtx();
+      if (d && d.apiUrl) return String(d.apiUrl).trim().replace(/\/+$/, '');
+      for (const k of ['sms_api_url', 'apiUrl', 'sms_backend_url', 'backendUrl']) {
+        const v = localStorage.getItem(k) || sessionStorage.getItem(k);
+        if (v) return String(v).trim().replace(/\/+$/, '');
+      }
+      return 'https://sms-backend-live.onrender.com';
+    }
+
+    function aiMasterPwd() {
+      const d = aiCtx();
+      if (d) {
+        for (const k of ['masterPassword', 'master_password', 'adminPassword', 'password', 'pwd', 'authToken', 'token']) {
+          if (d[k]) return String(d[k]);
+        }
+      }
+      for (const k of ['sms_master_password', 'sms_master_pass', 'master_password', 'masterPassword', 'sms_pwd']) {
+        const v = localStorage.getItem(k) || sessionStorage.getItem(k);
+        if (v) return String(v);
+      }
+      return '';
+    }
+
+    async function aiApi(path, opts, _retried = false) {
+      const base = aiBaseUrl();
+      const o = Object.assign({}, opts || {});
+      const h = Object.assign({}, o.headers || {});
+      const pwd = aiMasterPwd();
+      if (pwd && !h['X-Master-Password']) h['X-Master-Password'] = pwd;
+      o.headers = h;
+
+      const r = await fetch(base + path, o);
+      const t = await r.text();
+      let j = {};
+      try {
+        j = JSON.parse(t);
+      } catch (_) {
+        j = { error: t || ('HTTP ' + r.status) };
+      }
+
+      if (r.status === 401 && !_retried) {
+        const p2 = prompt('Enter Backend Master Password:');
+        if (p2 && p2.trim()) {
+          const cleanPwd = p2.trim();
+          localStorage.setItem('sms_master_password', cleanPwd);
+          localStorage.setItem('sms_master_pass', cleanPwd);
+          const ctx = aiCtx();
+          if (ctx) {
+            ctx.masterPassword = cleanPwd;
+            ctx.authModalOpen = false;
+          }
+          return aiApi(path, opts, true);
+        }
+      }
+      if (!r.ok && !j.error) j.error = 'HTTP ' + r.status;
+      j._ok = r.ok;
+      return j;
+    }
+
+    function aiSetMsg(m, err) {
+      const el = document.getElementById('aiMsg');
+      if (!el) return;
+      el.style.color = err ? '#f87171' : '#34d399';
+      el.textContent = m || '';
+    }
+
+    async function aiRefresh() {
+      const el = document.getElementById('aiCloserStats');
+      if (!aiMasterPwd()) {
+        if (el) el.textContent = 'Locked: enter Master Password to load AI Closer status.';
+        return;
+      }
+      try {
+        const d = await aiApi('/api/ai-closer/status');
+        if (!d._ok) {
+          if (el) el.textContent = 'Error (' + aiBaseUrl() + '): ' + (d.error || 'Request failed');
+          return;
+        }
+        const chk = document.getElementById('aiEnabledChk');
+        if (chk) chk.checked = !!d.enabled;
+        const st = d.stats || {};
+        const winTxt = st.in_window === undefined ? '' : (' | US Window: ' + (st.in_window ? 'OPEN' : 'CLOSED'));
+        if (el) {
+          el.textContent =
+            'AI: ' + (d.enabled ? 'ON' : 'OFF') +
+            ' | Key: ' + (d.has_key ? 'SET' : 'MISSING') +
+            ' | Total: ' + (st.total || 0) +
+            ' | New: ' + (st.new || 0) +
+            ' | Replied: ' + (st.replied || 0) +
+            ' | Escalated: ' + (st.escalated || 0) +
+            ' | 24h: ' + (st.sent_24h || 0) + '/' + (d.daily_quota || 50) +
+            winTxt;
+        }
+      } catch (e) {
+        if (el) el.textContent = 'Offline (' + aiBaseUrl() + '): ' + (e.message || e);
+      }
+    }
+
+    async function aiSaveCfg() {
+      const en = document.getElementById('aiEnabledChk')?.checked || false;
+      const k = (document.getElementById('aiGeminiKey')?.value || '').trim();
+      const body = { enabled: en };
+      if (k) body.gemini_api_key = k;
+      const d = await aiApi('/api/ai-closer/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (d._ok) {
+        const hasKey = !!(d.has_key || d.gemini_api_key);
+        aiSetMsg('Saved! AI: ' + (d.enabled ? 'ON' : 'OFF') + ' | Key: ' + (hasKey ? 'SET' : 'MISSING'));
+        if (k) document.getElementById('aiGeminiKey').value = '';
+        await aiRefresh();
+      } else {
+        aiSetMsg(d.error || 'Save failed', true);
+      }
+    }
+
+    async function aiLoadBrain() {
+      if (!aiMasterPwd()) return;
+      try {
+        const d = await aiApi('/api/ai-closer/brain');
+        const box = document.getElementById('aiBrainBox');
+        if (d._ok && box) {
+          box.value = d.brain_text || '';
+        } else if (!d._ok) {
+          aiSetMsg(d.error || 'Failed to load brain.txt', true);
+        }
+      } catch (e) {
+        aiSetMsg('Failed to load brain.txt: ' + (e.message || e), true);
+      }
+    }
+
+    async function aiSaveBrain() {
+      const box = document.getElementById('aiBrainBox');
+      const d = await aiApi('/api/ai-closer/brain', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ brain_text: box ? box.value : '' })
+      });
+      aiSetMsg(d._ok ? ('brain.txt saved (' + (d.size || 0) + ' chars)') : (d.error || 'Failed'), !d._ok);
+      if (d._ok) aiRefresh();
+    }
+
+    async function aiUploadCsv() {
+      const f = document.getElementById('aiCsvFile')?.files?.[0];
+      if (!f) {
+        aiSetMsg('Select a CSV file first', true);
+        return;
+      }
+      const fd = new FormData();
+      fd.append('file', f);
+      const d = await aiApi('/api/ai-closer/upload-csv', { method: 'POST', body: fd });
+      aiSetMsg(
+        d._ok ? ('Imported ' + (d.added || 0) + ' leads (skipped ' + (d.skipped || 0) + ')') : (d.error || 'Upload failed'),
+        !d._ok
+      );
+      if (d._ok) document.getElementById('aiCsvFile').value = '';
+      aiRefresh();
+    }
+
+    async function aiBackupGithub() {
+      aiSetMsg('Syncing memory to GitHub...');
+      const d = await aiApi('/api/ai-closer/backup-github', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}'
+      });
+      if (d._ok) {
+        aiSetMsg(d.pushed_github ? ('Synced to GitHub (' + (d.leads_count || 0) + ' leads)!') : (d.note || 'Saved local snapshot!'));
+      } else {
+        aiSetMsg(d.error || 'Sync failed', true);
+      }
+    }
+
+    async function aiSendBossChat() {
+      const inp = document.getElementById('bossChatInput');
+      const log = document.getElementById('bossChatLog');
+      const msg = (inp?.value || '').trim();
+      if (!msg || !log) return;
+      inp.value = '';
+      const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      log.innerHTML += '<div style="padding:8px;border-radius:8px;background:#1e293b;color:#fff;"><b>You:</b> ' + esc(msg) + '</div>';
+      log.scrollTop = log.scrollHeight;
+      try {
+        const d = await aiApi('/api/ai-closer/boss-chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: msg })
+        });
+        const ans = esc(d.reply || d.error || 'No response').replace(/\r?\n/g, '<br>');
+        log.innerHTML += '<div style="padding:8px;border-radius:8px;background:#18181b;border:1px solid #27272a;color:#f4f4f5;"><b style="color:#34d399;">AI Boss:</b><br>' + ans + '</div>';
+      } catch (e) {
+        log.innerHTML += '<div style="padding:8px;border-radius:8px;background:#450a0a;border:1px solid #7f1d1d;color:#fecaca;"><b>Error:</b> ' + esc(e.message || e) + '</div>';
+      }
+      log.scrollTop = log.scrollHeight;
+      aiRefresh();
+    }
   </script>
-
-
-
-
-
-
-
-<script>
-function aiCtx(){
-  try{
-    const el=document.querySelector("[x-data]");
-    if(el && window.Alpine) return Alpine.$data(el);
-  }catch(e){}
-  return null;
-}
-function aiBaseUrl(){
-  const d=aiCtx();
-  if(d && d.apiUrl) return String(d.apiUrl).trim().replace(/\/+$/,"");
-  for(const k of ["sms_api_url","apiUrl","sms_backend_url","backendUrl"]){
-    const v=localStorage.getItem(k)||sessionStorage.getItem(k);
-    if(v) return String(v).trim().replace(/\/+$/,"");
-  }
-  return "https://sms-backend-live.onrender.com";
-}
-function aiMasterPwd(){
-  const d=aiCtx();
-  if(d){
-    for(const k of ["masterPassword","master_password","adminPassword","password","pwd","authToken","token"]){
-      if(d[k]) return String(d[k]);
-    }
-  }
-  for(const k of ["sms_master_password","master_password","masterPassword","sms_pwd"]){
-    const v=localStorage.getItem(k)||sessionStorage.getItem(k);
-    if(v) return v;
-  }
-  return "";
-}
-async function aiApi(path, opts){
-  const b=aiBaseUrl();
-  const o=Object.assign({}, opts||{});
-  const h=Object.assign({}, o.headers||{});
-  const pwd=aiMasterPwd();
-  if(pwd && !h["X-Master-Password"]) h["X-Master-Password"]=pwd;
-  o.headers=h;
-  const r=await fetch(b+path, o);
-  const t=await r.text();
-  let j={};
-  try{j=JSON.parse(t);}catch(e){j={error:t||("HTTP "+r.status)};}
-  if(r.status===401){
-    const p2=prompt("Enter Backend Master Password:");
-    if(p2){
-      localStorage.setItem("sms_master_password",p2.trim());
-      return aiApi(path,opts);
-    }
-  }
-  if(!r.ok && !j.error) j.error="HTTP "+r.status;
-  j._ok=r.ok;
-  return j;
-}
-function aiSetMsg(m, err){
-  const el=document.getElementById("aiMsg");
-  if(!el) return;
-  el.style.color=err?"#f87171":"#34d399";
-  el.textContent=m||"";
-}
-async function aiRefresh(){
-  const el=document.getElementById("aiCloserStats");
-  try{
-    const d=await aiApi("/api/ai-closer/status");
-    if(!d._ok){if(el) el.textContent="Error ("+aiBaseUrl()+"): "+d.error; return;}
-    const chk=document.getElementById("aiEnabledChk");
-    if(chk) chk.checked=!!d.enabled;
-    const st=d.stats||{};
-    if(el) el.textContent="AI: "+(d.enabled?"ON":"OFF")+" | Key: "+(d.has_key?"SET":"MISSING")+" | Total: "+(st.total||0)+" | New: "+(st.new||0)+" | Replied: "+(st.replied||0)+" | Escalated: "+(st.escalated||0)+" | 24h: "+(st.sent_24h||0)+"/"+(d.daily_quota||50);
-  }catch(e){
-    if(el) el.textContent="Offline ("+aiBaseUrl()+"): "+(e.message||e);
-  }
-}
-async function aiSaveCfg(){
-  const en=document.getElementById("aiEnabledChk")?.checked||false;
-  const k=(document.getElementById("aiGeminiKey")?.value||"").trim();
-  const body={enabled:en};
-  if(k) body.gemini_api_key=k;
-  const d=await aiApi("/api/ai-closer/config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-  if(d._ok){aiSetMsg("Saved! Key: "+(d.has_key?"SET":"MISSING"));if(k)document.getElementById("aiGeminiKey").value="";aiRefresh();}
-  else aiSetMsg(d.error||"Save failed",true);
-}
-async function aiLoadBrain(){
-  const d=await aiApi("/api/ai-closer/brain");
-  const box=document.getElementById("aiBrainBox");
-  if(d._ok && box) box.value=d.brain_text||"";
-}
-async function aiSaveBrain(){
-  const box=document.getElementById("aiBrainBox");
-  const d=await aiApi("/api/ai-closer/brain",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({brain_text:box?box.value:""})});
-  aiSetMsg(d._ok?("brain.txt saved ("+(d.size||0)+" chars)"):(d.error||"Failed"),!d._ok);
-}
-async function aiUploadCsv(){
-  const f=document.getElementById("aiCsvFile")?.files?.[0];
-  if(!f){aiSetMsg("Select a CSV file first",true);return;}
-  const fd=new FormData();fd.append("file",f);
-  const d=await aiApi("/api/ai-closer/upload-csv",{method:"POST",body:fd});
-  aiSetMsg(d._ok?("Imported "+(d.added||0)+" leads (skipped "+(d.skipped||0)+")"):(d.error||"Upload failed"),!d._ok);
-  aiRefresh();
-}
-async function aiBackupGithub(){
-  aiSetMsg("Syncing to GitHub...");
-  const d=await aiApi("/api/ai-closer/backup-github",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
-  aiSetMsg(d._ok?"Synced to GitHub!":(d.error||"Sync failed"),!d._ok);
-}
-async function aiSendBossChat(){
-  const inp=document.getElementById("bossChatInput");
-  const log=document.getElementById("bossChatLog");
-  const msg=(inp?.value||"").trim();
-  if(!msg||!log) return;
-  inp.value="";
-  log.innerHTML+="<div style=\"padding:8px;border-radius:8px;background:#1e293b;color:#fff;\"><b>You:</b> "+msg.replace(/</g,"&lt;")+"</div>";
-  log.scrollTop=log.scrollHeight;
-  const d=await aiApi("/api/ai-closer/boss-chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:msg})});
-  const ans=String(d.reply||d.error||"No response").replace(/</g,"&lt;").replace(/\n/g,"<br>").replace(/
-/g,"<br>");
-  log.innerHTML+="<div style=\"padding:8px;border-radius:8px;background:#18181b;border:1px solid #27272a;color:#f4f4f5;\"><b style=\"color:#34d399;\">AI Boss:</b><br>"+ans+"</div>";
-  log.scrollTop=log.scrollHeight;
-  aiRefresh();
-}
-setTimeout(()=>{aiRefresh();aiLoadBrain();},500);
-</script>
 </body>
 </html>
