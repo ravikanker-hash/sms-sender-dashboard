@@ -666,7 +666,8 @@
             </div>
           </div>
 
-          <div class="flex justify-end">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2" id="phase4SchedulerBox"><label class="flex items-center gap-2 text-zinc-200"><input type="checkbox" x-model="campaign.sendLinkSeparate15s" /><span>Send Link as separate 2nd text after 15 seconds</span></label><div><label class="block text-zinc-400 mb-1">Schedule Date-Time (optional, empty = Send Now)</label><input type="datetime-local" x-model="campaign.scheduled_at" class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-white" /></div></div>
+            <div class="flex justify-end">
             <button @click="saveSettings()"
                     :disabled="savingSettings"
                     class="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-semibold transition-colors">
@@ -824,89 +825,7 @@
         </section>
 
         <!-- ==================== TAB 7: AI BOSS & AUTONOMOUS CLOSER ==================== -->
-        <section x-show="activeTab === 'ai_closer'" class="space-y-4">
-          <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-4 sm:p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div class="text-sm font-bold text-white">🤖 24/7 Autonomous AI Closer & Boss Center</div>
-                <div id="aiCloserStats" class="text-xs text-zinc-400 mt-1">Loading live status...</div>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="aiRefresh()"
-                        class="px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-zinc-100 text-xs font-medium transition-colors">
-                  Refresh
-                </button>
-                <button type="button" onclick="aiBackupGithub()"
-                        class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors">
-                  Sync Memory to GitHub
-                </button>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-zinc-800/80">
-              <label class="inline-flex items-center gap-2 text-xs font-medium text-zinc-200 cursor-pointer">
-                <input type="checkbox" id="aiEnabledChk" class="w-4 h-4 accent-emerald-500 rounded">
-                <span>24/7 AI ON/OFF</span>
-              </label>
-              <input type="password" id="aiGeminiKey" placeholder="Gemini API Key (AIza...)"
-                     class="flex-1 min-w-[200px] bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono">
-              <button type="button" onclick="aiSaveCfg()"
-                      class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors">
-                Save AI Config
-              </button>
-            </div>
-
-            <div id="aiMsg" class="text-xs text-emerald-400 min-h-[16px]"></div>
-
-            <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-zinc-800/80">
-              <input type="file" id="aiCsvFile" accept=".csv,text/csv" class="text-xs text-zinc-300 max-w-[230px]">
-              <button type="button" onclick="aiUploadCsv()"
-                      class="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition-colors">
-                Upload Leads CSV
-              </button>
-              <span class="text-[11px] text-zinc-400">Auto-locks working US gateway (@txt.att.net, @vtext.com, @tmomail.net) if carrier blank.</span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-4 sm:p-5 flex flex-col gap-3">
-              <div class="flex items-center justify-between">
-                <span class="text-sm font-bold text-white">🧠 Mai-Baap AI Boss Chat</span>
-                <span class="text-[11px] text-zinc-400">Owner Only</span>
-              </div>
-              <div id="bossChatLog" class="h-64 overflow-y-auto p-3 rounded-lg bg-surface-950 border border-zinc-800 text-xs text-zinc-200 flex flex-col gap-2">
-                <div class="text-zinc-400">AI Boss ready. Ask about leads, replies, escalations, errors, brain.txt, or say "AI on karo / AI off karo".</div>
-              </div>
-              <div class="flex gap-2">
-                <input type="text" id="bossChatInput" onkeydown="if(event.key==='Enter')aiSendBossChat()"
-                       placeholder="Ask AI Boss anything..."
-                       class="flex-1 bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-                <button type="button" onclick="aiSendBossChat()"
-                        class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors">
-                  Send
-                </button>
-              </div>
-            </div>
-
-            <div class="bg-surface-900 border border-zinc-800/80 rounded-xl p-4 sm:p-5 flex flex-col gap-3">
-              <div class="flex items-center justify-between">
-                <span class="text-sm font-bold text-white">📘 brain.txt Playbook</span>
-                <div class="flex gap-2">
-                  <button type="button" onclick="aiLoadBrain()"
-                          class="px-2.5 py-1 rounded-md bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-zinc-200 text-xs">
-                    Load
-                  </button>
-                  <button type="button" onclick="aiSaveBrain()"
-                          class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
-                    Save
-                  </button>
-                </div>
-              </div>
-              <textarea id="aiBrainBox" rows="11" placeholder="brain.txt rules..."
-                        class="w-full p-3 rounded-lg bg-surface-950 border border-zinc-800 text-zinc-200 font-mono text-xs focus:outline-none focus:border-indigo-500"></textarea>
-            </div>
-          </div>
-        </section>
+        
 
       </main>
     </div>
@@ -1035,12 +954,7 @@
             label: 'Blocklist',
             svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>'
           },
-          {
-            id: 'ai_closer',
-            label: 'AI Boss',
-            svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>'
-          }
-        ],
+          ],
 
         health: {
           queue_paused: false,
@@ -1068,6 +982,7 @@
 
         threads: [],
         inboxSearch: '',
+        inboxCategoryFilter: 'all',
         selectedThreadId: null,
         replyText: '',
         sendingReply: false,
