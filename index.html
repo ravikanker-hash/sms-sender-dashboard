@@ -1806,47 +1806,61 @@
   </script>
 
 
-<div id="personal_pass_gate" style="position:fixed;inset:0;background:#09090b;z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif;">
-  <div style="background:#111827;border:1px solid #1f2937;border-radius:16px;padding:28px 24px;max-width:360px;width:100%;text-align:center;box-shadow:0 25px 50px rgba(0,0,0,0.8);">
-    <div style="width:48px;height:48px;border-radius:12px;background:rgba(16,185,129,0.15);color:#10b981;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:22px;font-weight:700;">🔒</div>
-    <h2 style="margin:0 0 6px;color:#f9fafb;font-size:20px;">PulseSMS Personal</h2>
-    <p style="margin:0 0 18px;color:#9ca3af;font-size:13px;">Enter your password to access dashboard</p>
-    <input id="pp_input" type="password" placeholder="Enter Password" onkeydown="if(event.key==='Enter')unlockPersonalApp()" style="width:100%;padding:12px 14px;border-radius:10px;border:1px solid #374151;background:#09090b;color:#fff;font-size:15px;margin-bottom:12px;box-sizing:border-box;outline:none;">
-    <p id="pp_err" style="display:none;margin:0 0 10px;color:#f87171;font-size:13px;">Wrong password!</p>
-    <button onclick="unlockPersonalApp()" style="width:100%;padding:12px;border-radius:10px;border:none;background:#10b981;color:#052e16;font-weight:700;font-size:15px;cursor:pointer;">Unlock Dashboard</button>
+
+<style>
+  #authModal, #auth_modal, #loginModal, #login_modal, #signupModal, #otp_verify_box,
+  [id*="user-credit"], [id*="credit-badge"], .user-auth-box {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+</style>
+<div id="only_pass_gate" style="position:fixed;inset:0;background:#09090b;z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif;">
+  <div style="background:#111827;border:1px solid #1f2937;border-radius:16px;padding:28px 24px;max-width:350px;width:100%;text-align:center;box-shadow:0 25px 50px rgba(0,0,0,0.85);">
+    <div style="width:48px;height:48px;border-radius:12px;background:rgba(16,185,129,0.15);color:#10b981;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:22px;">🔒</div>
+    <h2 style="margin:0 0 6px;color:#f9fafb;font-size:20px;">PulseSMS Access</h2>
+    <p style="margin:0 0 18px;color:#9ca3af;font-size:13px;">Enter password to open dashboard</p>
+    <input id="op_input" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')checkOnlyPass()" style="width:100%;padding:12px 14px;border-radius:10px;border:1px solid #374151;background:#09090b;color:#fff;font-size:15px;margin-bottom:12px;box-sizing:border-box;outline:none;">
+    <p id="op_err" style="display:none;margin:0 0 10px;color:#f87171;font-size:13px;">Galat password!</p>
+    <button onclick="checkOnlyPass()" style="width:100%;padding:12px;border-radius:10px;border:none;background:#10b981;color:#052e16;font-weight:700;font-size:15px;cursor:pointer;">Enter Dashboard</button>
   </div>
 </div>
 <script>
 (function() {
-  const PASS = "Ravi@3365";
-  function hideAnySaaSLogin() {
-    // Hide any old email/OTP auth overlays if present
-    ['authModal','auth_modal','loginModal','login_modal','signupModal','otp_verify_box'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.style.display = 'none';
+  const MASTER_PASS = "Ravi@3365";
+  const origFetch = window.fetch;
+  window.fetch = function(url, opts) {
+    opts = opts || {};
+    opts.headers = Object.assign({}, opts.headers || {}, {
+      "X-Admin-Password": MASTER_PASS,
+      "X-Access-Password": MASTER_PASS
     });
-    document.querySelectorAll('[id*="auth"], [class*="auth-modal"], [class*="login-overlay"]').forEach(el => {
-      if (el.id !== 'personal_pass_gate' && (el.innerText.includes('Sign Up') || el.innerText.includes('OTP') || el.innerText.includes('Create Account'))) {
-        el.style.display = 'none';
+    return origFetch.call(this, url, opts);
+  };
+  function cleanOldAuth() {
+    document.querySelectorAll("button, a, div, span").forEach(el => {
+      const txt = (el.innerText || "").trim();
+      if (el.id !== "only_pass_gate" && !document.getElementById("only_pass_gate").contains(el)) {
+        if (txt === "Sign In" || txt === "Sign Up" || txt === "Login / Sign Up" || txt === "Create Account") {
+          el.style.display = "none";
+        }
       }
     });
   }
-  window.unlockPersonalApp = function() {
-    const val = (document.getElementById('pp_input').value || '').trim();
-    if (val === PASS) {
-      sessionStorage.setItem('psms_unlocked', '1');
-      localStorage.setItem('psms_unlocked', '1');
-      document.getElementById('personal_pass_gate').style.display = 'none';
-      hideAnySaaSLogin();
+  window.checkOnlyPass = function() {
+    const val = (document.getElementById("op_input").value || "").trim();
+    if (val === MASTER_PASS) {
+      localStorage.setItem("psms_only_pass", MASTER_PASS);
+      document.getElementById("only_pass_gate").style.display = "none";
+      cleanOldAuth();
     } else {
-      const err = document.getElementById('pp_err');
-      err.style.display = 'block';
+      document.getElementById("op_err").style.display = "block";
     }
   };
-  window.addEventListener('DOMContentLoaded', () => {
-    hideAnySaaSLogin();
-    if (localStorage.getItem('psms_unlocked') === '1') {
-      document.getElementById('personal_pass_gate').style.display = 'none';
+  window.addEventListener("DOMContentLoaded", () => {
+    cleanOldAuth();
+    if (localStorage.getItem("psms_only_pass") === MASTER_PASS) {
+      document.getElementById("only_pass_gate").style.display = "none";
     }
   });
 })();
