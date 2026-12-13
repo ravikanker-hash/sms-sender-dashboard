@@ -1302,7 +1302,7 @@
 
         async previewLeads() {
           if (!this.campaign.raw_text.trim()) {
-            this.campaign.preview = window.patchUnknownCarrierPreview([], this.campaign?.carrier_mode);
+            this.campaign.preview = [];
             return;
           }
           if (this.connected) {
@@ -1314,13 +1314,13 @@
                   carrier_mode: this.campaign.carrier_mode
                 })
               });
-              this.campaign.preview = window.patchUnknownCarrierPreview(res.leads || [], this.campaign?.carrier_mode);
+              this.campaign.preview = res.leads || [];
               return;
             } catch (_) {}
           }
           // Offline fallback preview
           const lines = this.campaign.raw_text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-          this.campaign.preview = window.patchUnknownCarrierPreview(lines.map(line => {, this.campaign?.carrier_mode)
+          this.campaign.preview = lines.map(line => {
             const parts = line.includes(',') ? line.split(',') : ['', line];
             const name = parts[0].trim();
             const digits = (parts[1] || '').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1');
@@ -1408,7 +1408,7 @@
             });
             this.toast(`Queued ${res.queued} leads (${res.skipped_blocked} blocked, ${res.failed} failed)`, 'success');
             this.campaign.raw_text = '';
-            this.campaign.preview = window.patchUnknownCarrierPreview([], this.campaign?.carrier_mode);
+            this.campaign.preview = [];
             await this.fetchHealth(true);
             await this.fetchLeads();
             this.switchTab('dashboard');
@@ -1888,63 +1888,5 @@
       aiRefresh();
     }
   </script>
-<script>
-// === UNKNOWN CARRIER FALLBACK HELPER ===
-(function() {
-  const CARRIER_GW = {
-    "verizon": "vtext.com",
-    "at&t": "txt.att.net",
-    "att": "txt.att.net",
-    "t-mobile": "tmomail.net",
-    "tmobile": "tmomail.net",
-    "cricket": "sms.cricketwireless.net",
-    "boost": "myboostmobile.com",
-    "us cellular": "email.uscc.net",
-    "metro": "mymetropcs.com",
-  };
-
-  window.patchUnknownCarrierPreview = function(previewList, mode) {
-    if (!Array.isArray(previewList)) return previewList;
-    const m = String(mode || "auto").toLowerCase();
-    return previewList.map((item) => {
-      if (!item) return item;
-      const digits = String(item.phone || item.clean_phone || "").replace(/\D/g, "").replace(/^1(\d{10})$/, "$1");
-      const has10 = digits.length === 10;
-      let gw = String(item.gateway || item.gateway_email || "").trim();
-      let carrier = String(item.carrier || "").trim();
-      let isValid = Boolean(item.valid);
-
-      if (has10 && (!gw || gw === "-" || !isValid)) {
-        let domain = "";
-        if (m !== "auto") {
-          for (const [k, v] of Object.entries(CARRIER_GW)) {
-            if (m.includes(k)) { domain = v; carrier = item.carrier && item.carrier !== "Unknown" ? item.carrier : k.toUpperCase(); break; }
-          }
-        }
-        if (!domain && carrier && carrier.toLowerCase() !== "unknown") {
-          for (const [k, v] of Object.entries(CARRIER_GW)) {
-            if (carrier.toLowerCase().includes(k)) { domain = v; break; }
-          }
-        }
-        if (!domain) {
-          domain = "vtext.com";
-          if (!carrier || carrier.toLowerCase() === "unknown") {
-            carrier = "Fallback (Verizon)";
-          }
-        }
-        gw = `${digits}@${domain}`;
-        item.gateway = gw;
-        item.gateway_email = gw;
-        item.carrier = carrier;
-        item.valid = true;
-        if (!item.check || /unknown|landline/i.test(String(item.check))) {
-          item.check = "Ready (Fallback GW)";
-        }
-      }
-      return item;
-    });
-  };
-})();
-</script>
 </body>
 </html>
