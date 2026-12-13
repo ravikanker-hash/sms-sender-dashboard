@@ -912,7 +912,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 class="text-base font-semibold text-white">🤖 24/7 Autonomous AI Closer & Boss Center</h2>
-                <p id="aiCloserStats" class="text-xs text-zinc-400 mt-1">Loading live status...</p>
+                <p id="aiCloserStats" class="text-xs text-zinc-400 mt-1">Click Refresh or open tab to load live status...</p>
               </div>
               <div class="flex flex-wrap gap-2">
                 <button type="button" onclick="aiRefresh()" class="px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-xs text-zinc-200">Refresh</button>
@@ -924,38 +924,38 @@
                 <input type="checkbox" id="aiEnabledChk" class="rounded border-zinc-700 bg-surface-800">
                 <span>Enable 24/7 AI Autopilot</span>
               </label>
-              <input type="password" id="aiGeminiKey" placeholder="Paste Gemini API Key" class="px-3 py-1.5 rounded-lg bg-surface-950 border border-zinc-700 text-sm text-white min-w-[240px]">
+              <input type="password" id="aiGeminiKey" placeholder="Paste Gemini API Key" class="px-3 py-1.5 rounded-lg bg-surface-950 border border-zinc-700 text-sm text-white min-w-[220px]">
               <button type="button" onclick="aiSaveCfg()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm text-white font-medium">Save AI Config</button>
               <span id="aiMsg" class="text-xs text-emerald-400"></span>
             </div>
             <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-zinc-800/70">
               <input type="file" id="aiCsvFile" accept=".csv,text/csv" class="text-xs text-zinc-300">
               <button type="button" onclick="aiUploadCsv()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs text-white font-medium">Upload Leads CSV</button>
-              <span class="text-[11px] text-zinc-500">Smart carrier lock auto-detects US gateway if blank.</span>
+              <span class="text-[11px] text-zinc-500">Auto-locks working US gateway (@txt.att.net, @vtext.com, @tmomail.net, etc.) if carrier blank.</span>
             </div>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div class="lg:col-span-6 bg-surface-900 border border-zinc-800/80 rounded-xl p-5 space-y-3">
               <div class="flex items-center justify-between">
-                <h3 class="text-sm font-semibold text-white">🧠 Mai-Baap AI Boss Chat (Live DB + Brain Access)</h3>
-                <span class="text-[11px] text-zinc-500">Private Boss Channel</span>
+                <h3 class="text-sm font-semibold text-white">🧠 Mai-Baap AI Boss Chat (Live DB + Brain)</h3>
+                <span class="text-[11px] text-zinc-500">Owner Only</span>
               </div>
               <div id="bossChatLog" class="h-72 overflow-y-auto space-y-2.5 p-3 rounded-lg bg-surface-950 border border-zinc-800 text-xs">
                 <div class="text-zinc-400">AI Boss ready. Ask about leads, replies, escalations, errors, brain.txt, or say "AI on karo / AI off karo".</div>
               </div>
               <div class="flex gap-2">
-                <input type="text" id="bossChatInput" onkeydown="if(event.key==='Enter')aiSendBossChat()" placeholder="Ask AI Boss anything (leads, replies, status, errors)..." class="flex-1 px-3 py-2 rounded-lg bg-surface-950 border border-zinc-700 text-xs text-white">
+                <input type="text" id="bossChatInput" onkeydown="if(event.key==='Enter')aiSendBossChat()" placeholder="Ask AI Boss anything..." class="flex-1 px-3 py-2 rounded-lg bg-surface-950 border border-zinc-700 text-xs text-white">
                 <button type="button" onclick="aiSendBossChat()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs text-white font-medium">Send</button>
               </div>
             </div>
 
             <div class="lg:col-span-6 bg-surface-900 border border-zinc-800/80 rounded-xl p-5 space-y-3">
               <div class="flex items-center justify-between">
-                <h3 class="text-sm font-semibold text-white">📘 brain.txt Rules & Playbook</h3>
+                <h3 class="text-sm font-semibold text-white">📘 brain.txt Playbook</h3>
                 <div class="flex gap-2">
                   <button type="button" onclick="aiLoadBrain()" class="px-2.5 py-1 rounded bg-surface-800 hover:bg-surface-700 border border-zinc-700 text-xs text-zinc-200">Load</button>
-                  <button type="button" onclick="aiSaveBrain()" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-xs text-white">Save brain.txt</button>
+                  <button type="button" onclick="aiSaveBrain()" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-xs text-white">Save</button>
                 </div>
               </div>
               <textarea id="aiBrainBox" rows="12" placeholder="brain.txt rules..." class="w-full p-3 rounded-lg bg-surface-950 border border-zinc-800 text-xs text-zinc-200 font-mono"></textarea>
@@ -1591,7 +1591,6 @@
     }
   </script>
 
-
 <script>
 async function aiRefresh(){
   try{
@@ -1654,7 +1653,7 @@ async function aiSendBossChat(){
   log.scrollTop=log.scrollHeight;
   aiRefresh();
 }
-setTimeout(()=>{aiRefresh();aiLoadBrain();},500);
+document.addEventListener("DOMContentLoaded", ()=>{ setTimeout(()=>{aiRefresh();aiLoadBrain();},400); });
 </script>
 
 </body>
