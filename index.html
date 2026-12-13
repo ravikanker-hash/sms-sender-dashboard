@@ -1602,32 +1602,31 @@
 
 
 
+
 <script>
-function aiBaseUrl(){
+function aiCtx(){
   try{
     const el=document.querySelector("[x-data]");
-    if(el && window.Alpine){
-      const d=Alpine.$data(el);
-      if(d && d.backendUrl) return String(d.backendUrl).replace(/\/+$/,"");
-    }
+    if(el && window.Alpine) return Alpine.$data(el);
   }catch(e){}
-  const s=localStorage.getItem("sms_backend_url")||localStorage.getItem("backendUrl")||"";
-  if(s && s.startsWith("http")) return s.replace(/\/+$/,"");
-  if(location.hostname.includes("vercel.app")) return "https://sms-backend-live.onrender.com";
-  return "";
+  return null;
+}
+function aiBaseUrl(){
+  const d=aiCtx();
+  if(d && d.apiUrl) return String(d.apiUrl).trim().replace(/\/+$/,"");
+  for(const k of ["sms_api_url","apiUrl","sms_backend_url","backendUrl"]){
+    const v=localStorage.getItem(k)||sessionStorage.getItem(k);
+    if(v) return String(v).trim().replace(/\/+$/,"");
+  }
+  return "https://sms-backend-live.onrender.com";
 }
 function aiMasterPwd(){
-  try{
-    const el=document.querySelector("[x-data]");
-    if(el && window.Alpine){
-      const d=Alpine.$data(el);
-      if(d){
-        for(const k of ["masterPassword","master_password","password","pwd","authToken","token"]){
-          if(d[k]) return String(d[k]);
-        }
-      }
+  const d=aiCtx();
+  if(d){
+    for(const k of ["masterPassword","master_password","adminPassword","password","pwd","authToken","token"]){
+      if(d[k]) return String(d[k]);
     }
-  }catch(e){}
+  }
   for(const k of ["sms_master_password","master_password","masterPassword","sms_pwd"]){
     const v=localStorage.getItem(k)||sessionStorage.getItem(k);
     if(v) return v;
@@ -1641,13 +1640,19 @@ async function aiApi(path, opts){
   const pwd=aiMasterPwd();
   if(pwd && !h["X-Master-Password"]) h["X-Master-Password"]=pwd;
   o.headers=h;
-  const r=await fetch((b?b:"")+path, o);
+  const r=await fetch(b+path, o);
   const t=await r.text();
   let j={};
   try{j=JSON.parse(t);}catch(e){j={error:t||("HTTP "+r.status)};}
+  if(r.status===401){
+    const p2=prompt("Enter Backend Master Password:");
+    if(p2){
+      localStorage.setItem("sms_master_password",p2.trim());
+      return aiApi(path,opts);
+    }
+  }
+  if(!r.ok && !j.error) j.error="HTTP "+r.status;
   j._ok=r.ok;
-  if(r.status===401){const p2=prompt("Enter X-Master-Password for AI Boss:");if(p2){localStorage.setItem("sms_master_password",p2.trim());return aiApi(path,opts);}}
-if(!r.ok && !j.error) j.error="HTTP "+r.status;
   return j;
 }
 function aiSetMsg(m, err){
@@ -1660,72 +1665,59 @@ async function aiRefresh(){
   const el=document.getElementById("aiCloserStats");
   try{
     const d=await aiApi("/api/ai-closer/status");
-    if(!d._ok){if(el) el.textContent="Status error: "+d.error; return;}
+    if(!d._ok){if(el) el.textContent="Error ("+aiBaseUrl()+"): "+d.error; return;}
     const chk=document.getElementById("aiEnabledChk");
     if(chk) chk.checked=!!d.enabled;
     const st=d.stats||{};
     if(el) el.textContent="AI: "+(d.enabled?"ON":"OFF")+" | Key: "+(d.has_key?"SET":"MISSING")+" | Total: "+(st.total||0)+" | New: "+(st.new||0)+" | Replied: "+(st.replied||0)+" | Escalated: "+(st.escalated||0)+" | 24h: "+(st.sent_24h||0)+"/"+(d.daily_quota||50);
   }catch(e){
-    if(el) el.textContent="Waking backend / offline: "+e.message;
+    if(el) el.textContent="Offline ("+aiBaseUrl()+"): "+(e.message||e);
   }
 }
 async function aiSaveCfg(){
-  const enabled=!!document.getElementById("aiEnabledChk").checked;
-  const gemini_api_key=document.getElementById("aiGeminiKey").value.trim();
-  const body={enabled};
-  if(gemini_api_key) body.gemini_api_key=gemini_api_key;
-  aiSetMsg("Saving...", false);
+  const en=document.getElementById("aiEnabledChk")?.checked||false;
+  const k=(document.getElementById("aiGeminiKey")?.value||"").trim();
+  const body={enabled:en};
+  if(k) body.gemini_api_key=k;
   const d=await aiApi("/api/ai-closer/config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-  if(!d._ok){aiSetMsg("Failed: "+d.error, true); return;}
-  aiSetMsg("Saved! AI: "+(d.enabled?"ON":"OFF")+" | Key: "+(d.has_key?"SET":"NONE"), false);
-  if(gemini_api_key) document.getElementById("aiGeminiKey").value="";
-  aiRefresh();
-}
-async function aiUploadCsv(){
-  const f=document.getElementById("aiCsvFile").files[0];
-  if(!f){aiSetMsg("Choose CSV first", true); return;}
-  const fd=new FormData(); fd.append("file",f);
-  aiSetMsg("Uploading CSV...", false);
-  const d=await aiApi("/api/ai-closer/upload-csv",{method:"POST",body:fd});
-  if(!d._ok){aiSetMsg("Upload failed: "+d.error, true); return;}
-  aiSetMsg("Added +"+(d.added||0)+" leads ("+(d.skipped||0)+" skipped)", false);
-  aiRefresh();
+  if(d._ok){aiSetMsg("Saved! Key: "+(d.has_key?"SET":"MISSING"));if(k)document.getElementById("aiGeminiKey").value="";aiRefresh();}
+  else aiSetMsg(d.error||"Save failed",true);
 }
 async function aiLoadBrain(){
-  try{
-    const d=await aiApi("/api/ai-closer/brain");
-    const box=document.getElementById("aiBrainBox");
-    if(box && typeof d.brain_text==="string") box.value=d.brain_text;
-  }catch(e){}
+  const d=await aiApi("/api/ai-closer/brain");
+  const box=document.getElementById("aiBrainBox");
+  if(d._ok && box) box.value=d.brain_text||"";
 }
 async function aiSaveBrain(){
-  const brain_text=document.getElementById("aiBrainBox").value;
-  aiSetMsg("Saving brain.txt...", false);
-  const d=await aiApi("/api/ai-closer/brain",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({brain_text})});
-  if(!d._ok){aiSetMsg("Failed: "+d.error, true); return;}
-  aiSetMsg("Saved brain.txt", false);
+  const box=document.getElementById("aiBrainBox");
+  const d=await aiApi("/api/ai-closer/brain",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({brain_text:box?box.value:""})});
+  aiSetMsg(d._ok?("brain.txt saved ("+(d.size||0)+" chars)"):(d.error||"Failed"),!d._ok);
+}
+async function aiUploadCsv(){
+  const f=document.getElementById("aiCsvFile")?.files?.[0];
+  if(!f){aiSetMsg("Select a CSV file first",true);return;}
+  const fd=new FormData();fd.append("file",f);
+  const d=await aiApi("/api/ai-closer/upload-csv",{method:"POST",body:fd});
+  aiSetMsg(d._ok?("Imported "+(d.added||0)+" leads (skipped "+(d.skipped||0)+")"):(d.error||"Upload failed"),!d._ok);
+  aiRefresh();
 }
 async function aiBackupGithub(){
-  aiSetMsg("Syncing memory to GitHub...", false);
-  const d=await aiApi("/api/ai-closer/backup-github",{method:"POST"});
-  if(!d._ok){aiSetMsg("Sync failed: "+d.error, true); return;}
-  aiSetMsg(d.pushed_github?"GitHub Memory Synced":"Saved locally", false);
+  aiSetMsg("Syncing to GitHub...");
+  const d=await aiApi("/api/ai-closer/backup-github",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+  aiSetMsg(d._ok?"Synced to GitHub!":(d.error||"Sync failed"),!d._ok);
 }
 async function aiSendBossChat(){
   const inp=document.getElementById("bossChatInput");
   const log=document.getElementById("bossChatLog");
-  const msg=(inp.value||"").trim();
-  if(!msg) return;
+  const msg=(inp?.value||"").trim();
+  if(!msg||!log) return;
   inp.value="";
-  log.innerHTML+="<div style='color:#7dd3fc;'><b>You:</b> "+msg.replace(/</g,"&lt;")+"</div>";
-  const tid="t_"+Date.now();
-  log.innerHTML+="<div id='"+tid+"' style='color:#a1a1aa;'>AI Boss thinking...</div>";
+  log.innerHTML+="<div style=\"padding:8px;border-radius:8px;background:#1e293b;color:#fff;\"><b>You:</b> "+msg.replace(/</g,"&lt;")+"</div>";
   log.scrollTop=log.scrollHeight;
   const d=await aiApi("/api/ai-closer/boss-chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:msg})});
-  const th=document.getElementById(tid); if(th) th.remove();
   const ans=String(d.reply||d.error||"No response").replace(/</g,"&lt;").replace(/\n/g,"<br>").replace(/
 /g,"<br>");
-  log.innerHTML+="<div style='padding:8px;border-radius:8px;background:#18181b;border:1px solid #27272a;color:#f4f4f5;'><b style='color:#34d399;'>AI Boss:</b><br>"+ans+"</div>";
+  log.innerHTML+="<div style=\"padding:8px;border-radius:8px;background:#18181b;border:1px solid #27272a;color:#f4f4f5;\"><b style=\"color:#34d399;\">AI Boss:</b><br>"+ans+"</div>";
   log.scrollTop=log.scrollHeight;
   aiRefresh();
 }
