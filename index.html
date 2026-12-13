@@ -36,6 +36,9 @@
 
 
 
+
+
+
 <script>
 (function() {
     const BACKEND = "https://onrender.com";
@@ -54,35 +57,37 @@
     };
 
     window.addEventListener("DOMContentLoaded", () => {
-        // Hide API bar and Connect button cleanly
-        document.querySelectorAll("input").forEach(el => {
-            if ((el.value && (el.value.includes("onrender.com") || el.value.includes("lhr.life") || el.value.includes("localhost"))) || (el.placeholder && el.placeholder.toLowerCase().includes("api"))) {
-                const box = el.closest("div");
-                if (box) box.style.display = "none";
-            }
+        // Hide only the top header API bar
+        document.querySelectorAll("header input, nav input").forEach(el => {
+            const box = el.closest("div");
+            if (box) box.style.display = "none";
         });
-        document.querySelectorAll("button").forEach(btn => {
+        document.querySelectorAll("header button, nav button").forEach(btn => {
             if (btn.textContent && btn.textContent.includes("Connect")) {
                 btn.style.display = "none";
             }
         });
 
-        // Password Lock Screen
         if (!localStorage.getItem("sms_master_pass")) {
             const overlay = document.createElement("div");
-            overlay.style.cssText = "position:fixed;inset:0;background:#09090b;z-index:99999;display:flex;align-items:center;justify-content:center;font-family:sans-serif;padding:20px;";
+            overlay.id = "master_lock_overlay";
+            overlay.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;background:#09090b;z-index:2147483647;display:flex;align-items:center;justify-content:center;font-family:sans-serif;padding:20px;pointer-events:auto;";
             overlay.innerHTML = `
-                <div style="background:#18181b;border:1px solid #27272a;padding:28px;border-radius:16px;max-width:360px;width:100%;text-align:center;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+                <form id="lock_form" style="background:#18181b;border:1px solid #27272a;padding:28px;border-radius:16px;max-width:360px;width:100%;text-align:center;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,0.8);">
                     <h2 style="font-size:20px;font-weight:700;margin-bottom:6px;">Private SMS System</h2>
                     <p style="font-size:13px;color:#a1a1aa;margin-bottom:18px;">Enter password to unlock dashboard</p>
-                    <input id="lock_inp" type="password" placeholder="Enter Password" style="width:100%;padding:12px;border-radius:10px;border:1px solid #3f3f46;background:#09090b;color:#fff;margin-bottom:10px;outline:none;box-sizing:border-box;" />
+                    <input id="master_pw_field" type="text" inputmode="text" autocomplete="off" autofocus placeholder="Enter Password" style="width:100%;padding:14px;font-size:16px;border-radius:10px;border:1px solid #6366f1;background:#09090b;color:#fff;margin-bottom:12px;outline:none;box-sizing:border-box;pointer-events:auto;" />
                     <p id="lock_err" style="color:#f87171;font-size:12px;margin-bottom:10px;display:none;">Galat Password! Dobara try karein.</p>
-                    <button id="lock_btn" style="width:100%;padding:12px;border-radius:10px;border:none;background:#6366f1;color:#fff;font-weight:600;cursor:pointer;">Unlock</button>
-                </div>
+                    <button id="lock_btn" type="submit" style="width:100%;padding:14px;font-size:16px;border-radius:10px;border:none;background:#6366f1;color:#fff;font-weight:600;cursor:pointer;">Unlock</button>
+                </form>
             `;
             document.body.appendChild(overlay);
-            document.getElementById("lock_btn").onclick = async () => {
-                const val = document.getElementById("lock_inp").value.trim();
+            const inp = document.getElementById("master_pw_field");
+            setTimeout(() => inp.focus(), 150);
+
+            document.getElementById("lock_form").onsubmit = async (e) => {
+                e.preventDefault();
+                const val = inp.value.trim();
                 const btn = document.getElementById("lock_btn");
                 const err = document.getElementById("lock_err");
                 if (!val) return;
@@ -96,11 +101,12 @@
                         localStorage.setItem("sms_master_pass", val);
                         location.reload();
                     } else {
+                        err.textContent = "Galat Password! Dobara try karein.";
                         err.style.display = "block";
                         btn.textContent = "Unlock";
                     }
-                } catch (e) {
-                    err.textContent = "Server starting, 10 sec ruk kar try karein.";
+                } catch (errObj) {
+                    err.textContent = "Connection error, 5 sec ruk kar try karein.";
                     err.style.display = "block";
                     btn.textContent = "Unlock";
                 }
