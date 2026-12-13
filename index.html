@@ -910,64 +910,61 @@
         
         
         
-        <section x-show="activeTab === 'ai_closer'" style="display:flex;flex-direction:column;gap:14px;padding-top:4px;">
-          <div style="background:#121318;border:1px solid #27272a;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px;">
-            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-              <div>
-                <div style="font-size:15px;font-weight:700;color:#ffffff;">🤖 24/7 Autonomous AI Closer & Boss Center</div>
-                <div id="aiCloserStats" style="font-size:12px;color:#a1a1aa;margin-top:3px;">Connecting to AI backend...</div>
-              </div>
-              <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                <button type="button" onclick="aiRefresh()" style="padding:7px 12px;border-radius:8px;background:#27272a;color:#f4f4f5;border:1px solid #3f3f46;font-size:12px;cursor:pointer;">Refresh</button>
-                <button type="button" onclick="aiBackupGithub()" style="padding:7px 12px;border-radius:8px;background:#4f46e5;color:#ffffff;border:none;font-size:12px;font-weight:600;cursor:pointer;">Sync Memory to GitHub</button>
-              </div>
-            </div>
+        
 
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:10px;border-top:1px solid #27272a;">
-              <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#e4e4e7;cursor:pointer;">
-                <input type="checkbox" id="aiEnabledChk" style="width:16px;height:16px;accent-color:#10b981;">
-                <span>24/7 AI ON/OFF</span>
-              </label>
-              <input type="password" id="aiGeminiKey" placeholder="Gemini API Key (AIza...)" style="flex:1;min-width:200px;padding:8px 10px;border-radius:8px;background:#09090b;border:1px solid #3f3f46;color:#ffffff;font-size:13px;">
-              <button type="button" onclick="aiSaveCfg()" style="padding:8px 14px;border-radius:8px;background:#10b981;color:#ffffff;border:none;font-size:13px;font-weight:600;cursor:pointer;">Save AI Config</button>
-            </div>
-            <div id="aiMsg" style="font-size:12px;color:#34d399;min-height:14px;"></div>
-
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:10px;border-top:1px solid #27272a;">
-              <input type="file" id="aiCsvFile" accept=".csv,text/csv" style="font-size:12px;color:#d4d4d8;max-width:220px;">
-              <button type="button" onclick="aiUploadCsv()" style="padding:7px 12px;border-radius:8px;background:#0284c7;color:#ffffff;border:none;font-size:12px;font-weight:600;cursor:pointer;">Upload Leads CSV</button>
-              <span style="font-size:11px;color:#a1a1aa;">Auto-locks working US gateway (@txt.att.net, @vtext.com, @tmomail.net) if carrier blank.</span>
-            </div>
-          </div>
-
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;">
-            <div style="background:#121318;border:1px solid #27272a;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;">
-                <span style="font-size:14px;font-weight:700;color:#ffffff;">🧠 Mai-Baap AI Boss Chat</span>
-                <span style="font-size:11px;color:#a1a1aa;">Owner Only</span>
-              </div>
-              <div id="bossChatLog" style="height:240px;overflow-y:auto;padding:10px;border-radius:8px;background:#09090b;border:1px solid #27272a;font-size:12px;color:#e4e4e7;display:flex;flex-direction:column;gap:8px;">
-                <div style="color:#a1a1aa;">AI Boss ready. Ask about leads, replies, escalations, errors, brain.txt, or say "AI on karo / AI off karo".</div>
-              </div>
-              <div style="display:flex;gap:8px;">
-                <input type="text" id="bossChatInput" onkeydown="if(event.key==='Enter')aiSendBossChat()" placeholder="Ask AI Boss anything..." style="flex:1;padding:8px 10px;border-radius:8px;background:#09090b;border:1px solid #3f3f46;color:#ffffff;font-size:12px;">
-                <button type="button" onclick="aiSendBossChat()" style="padding:8px 14px;border-radius:8px;background:#10b981;color:#ffffff;border:none;font-size:12px;font-weight:600;cursor:pointer;">Send</button>
-              </div>
-            </div>
-
-            <div style="background:#121318;border:1px solid #27272a;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;">
-                <span style="font-size:14px;font-weight:700;color:#ffffff;">📘 brain.txt Playbook</span>
-                <div style="display:flex;gap:6px;">
-                  <button type="button" onclick="aiLoadBrain()" style="padding:5px 10px;border-radius:6px;background:#27272a;color:#e4e4e5;border:1px solid #3f3f46;font-size:11px;cursor:pointer;">Load</button>
-                  <button type="button" onclick="aiSaveBrain()" style="padding:5px 10px;border-radius:6px;background:#10b981;color:#ffffff;border:none;font-size:11px;font-weight:600;cursor:pointer;">Save</button>
-                </div>
-              </div>
-              <textarea id="aiBrainBox" rows="11" placeholder="brain.txt rules..." style="width:100%;padding:10px;border-radius:8px;background:#09090b;border:1px solid #27272a;color:#e4e4e7;font-family:monospace;font-size:12px;box-sizing:border-box;"></textarea>
-            </div>
-          </div>
-        </section>
-
+  <section x-show="activeTab === 'ai_closer'" style="display:flex;flex-direction:column;gap:14px;padding:4px 0;">
+  <div style="background:#121318;border:1px solid #27272a;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px;">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+      <div>
+        <div style="font-size:15px;font-weight:700;color:#fff;">🤖 24/7 Autonomous AI Closer & Boss Center</div>
+        <div id="aiCloserStats" style="font-size:12px;color:#a1a1aa;margin-top:3px;">Loading live status...</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button type="button" onclick="aiRefresh()" style="padding:7px 12px;border-radius:8px;background:#27272a;color:#f4f4f5;border:1px solid #3f3f46;font-size:12px;">Refresh</button>
+        <button type="button" onclick="aiBackupGithub()" style="padding:7px 12px;border-radius:8px;background:#4f46e5;color:#fff;border:none;font-size:12px;font-weight:600;">Sync Memory to GitHub</button>
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:10px;border-top:1px solid #27272a;">
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#e4e4e7;">
+        <input type="checkbox" id="aiEnabledChk" style="width:16px;height:16px;accent-color:#10b981;">
+        <span>24/7 AI ON/OFF</span>
+      </label>
+      <input type="password" id="aiGeminiKey" placeholder="Gemini API Key (AIza...)" style="flex:1;min-width:190px;padding:8px 10px;border-radius:8px;background:#09090b;border:1px solid #3f3f46;color:#fff;font-size:13px;">
+      <button type="button" onclick="aiSaveCfg()" style="padding:8px 14px;border-radius:8px;background:#10b981;color:#fff;border:none;font-size:13px;font-weight:600;">Save AI Config</button>
+    </div>
+    <div id="aiMsg" style="font-size:12px;color:#34d399;min-height:14px;"></div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:10px;border-top:1px solid #27272a;">
+      <input type="file" id="aiCsvFile" accept=".csv,text/csv" style="font-size:12px;color:#d4d4d8;max-width:210px;">
+      <button type="button" onclick="aiUploadCsv()" style="padding:7px 12px;border-radius:8px;background:#0284c7;color:#fff;border:none;font-size:12px;font-weight:600;">Upload Leads CSV</button>
+      <span style="font-size:11px;color:#a1a1aa;">Auto-locks working US gateway (@txt.att.net, @vtext.com, @tmomail.net) if carrier blank.</span>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;">
+    <div style="background:#121318;border:1px solid #27272a;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:14px;font-weight:700;color:#fff;">🧠 Mai-Baap AI Boss Chat</span>
+        <span style="font-size:11px;color:#a1a1aa;">Owner Only</span>
+      </div>
+      <div id="bossChatLog" style="height:230px;overflow-y:auto;padding:10px;border-radius:8px;background:#09090b;border:1px solid #27272a;font-size:12px;color:#e4e4e7;display:flex;flex-direction:column;gap:8px;">
+        <div style="color:#a1a1aa;">AI Boss ready. Ask about leads, replies, escalations, errors, brain.txt, or say "AI on karo / AI off karo".</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="bossChatInput" onkeydown="if(event.key==='Enter')aiSendBossChat()" placeholder="Ask AI Boss anything..." style="flex:1;padding:8px 10px;border-radius:8px;background:#09090b;border:1px solid #3f3f46;color:#fff;font-size:12px;">
+        <button type="button" onclick="aiSendBossChat()" style="padding:8px 14px;border-radius:8px;background:#10b981;color:#fff;border:none;font-size:12px;font-weight:600;">Send</button>
+      </div>
+    </div>
+    <div style="background:#121318;border:1px solid #27272a;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:14px;font-weight:700;color:#fff;">📘 brain.txt Playbook</span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" onclick="aiLoadBrain()" style="padding:5px 10px;border-radius:6px;background:#27272a;color:#e4e4e5;border:1px solid #3f3f46;font-size:11px;">Load</button>
+          <button type="button" onclick="aiSaveBrain()" style="padding:5px 10px;border-radius:6px;background:#10b981;color:#fff;border:none;font-size:11px;font-weight:600;">Save</button>
+        </div>
+      </div>
+      <textarea id="aiBrainBox" rows="10" placeholder="brain.txt rules..." style="width:100%;padding:10px;border-radius:8px;background:#09090b;border:1px solid #27272a;color:#e4e4e7;font-family:monospace;font-size:12px;box-sizing:border-box;"></textarea>
+    </div>
+  </div>
+</section>
   <!-- Toast Notifications -->
   <div class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0">
     <template x-for="t in toasts" :key="t.id">
@@ -1603,50 +1600,49 @@
 
 
 
+
+
 <script>
 function aiBaseUrl(){
   try{
-    const root=document.querySelector("[x-data]");
-    if(root && window.Alpine){
-      const d=Alpine.$data(root);
+    const el=document.querySelector("[x-data]");
+    if(el && window.Alpine){
+      const d=Alpine.$data(el);
       if(d && d.backendUrl) return String(d.backendUrl).replace(/\/+$/,"");
     }
   }catch(e){}
-  const saved=localStorage.getItem("sms_backend_url") || localStorage.getItem("backendUrl") || "";
-  if(saved && saved.startsWith("http")) return saved.replace(/\/+$/,"");
+  const s=localStorage.getItem("sms_backend_url")||localStorage.getItem("backendUrl")||"";
+  if(s && s.startsWith("http")) return s.replace(/\/+$/,"");
   if(location.hostname.includes("vercel.app")) return "https://sms-backend-live.onrender.com";
   return "";
 }
 async function aiApi(path, opts){
-  const base=aiBaseUrl();
-  const res=await fetch((base ? base : "") + path, opts);
-  const txt=await res.text();
-  let data={};
-  try{ data=JSON.parse(txt); }catch(e){ data={error: txt || ("HTTP "+res.status)}; }
-  if(!res.ok && !data.error) data.error="HTTP "+res.status;
-  data._ok=res.ok;
-  return data;
+  const b=aiBaseUrl();
+  const r=await fetch((b?b:"")+path, opts);
+  const t=await r.text();
+  let j={};
+  try{j=JSON.parse(t);}catch(e){j={error:t||("HTTP "+r.status)};}
+  j._ok=r.ok;
+  if(!r.ok && !j.error) j.error="HTTP "+r.status;
+  return j;
 }
-function aiSetMsg(txt, isErr){
+function aiSetMsg(m, err){
   const el=document.getElementById("aiMsg");
   if(!el) return;
-  el.style.color=isErr ? "#f87171" : "#34d399";
-  el.textContent=txt||"";
+  el.style.color=err?"#f87171":"#34d399";
+  el.textContent=m||"";
 }
 async function aiRefresh(){
   const el=document.getElementById("aiCloserStats");
   try{
     const d=await aiApi("/api/ai-closer/status");
-    if(!d._ok){
-      if(el) el.textContent="Status: "+(d.error||"Error")+" (Backend: "+(aiBaseUrl()||"local")+")";
-      return;
-    }
+    if(!d._ok){if(el) el.textContent="Status error: "+d.error; return;}
     const chk=document.getElementById("aiEnabledChk");
     if(chk) chk.checked=!!d.enabled;
     const st=d.stats||{};
-    if(el) el.textContent="AI: "+(d.enabled?"ON":"OFF")+" | Key: "+(d.has_key?"SET":"MISSING")+" | Leads: "+(st.total||0)+" | New: "+(st.new||0)+" | Replied: "+(st.replied||0)+" | Escalated: "+(st.escalated||0)+" | 24h: "+(st.sent_24h||0)+"/"+(d.daily_quota||50)+" | Window: "+(st.in_window?"OPEN":"CLOSED");
+    if(el) el.textContent="AI: "+(d.enabled?"ON":"OFF")+" | Key: "+(d.has_key?"SET":"MISSING")+" | Total: "+(st.total||0)+" | New: "+(st.new||0)+" | Replied: "+(st.replied||0)+" | Escalated: "+(st.escalated||0)+" | 24h: "+(st.sent_24h||0)+"/"+(d.daily_quota||50);
   }catch(e){
-    if(el) el.textContent="Backend unreachable ("+(aiBaseUrl()||"local")+"): "+e.message;
+    if(el) el.textContent="Waking backend / offline: "+e.message;
   }
 }
 async function aiSaveCfg(){
@@ -1655,58 +1651,41 @@ async function aiSaveCfg(){
   const body={enabled};
   if(gemini_api_key) body.gemini_api_key=gemini_api_key;
   aiSetMsg("Saving...", false);
-  try{
-    const d=await aiApi("/api/ai-closer/config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-    if(!d._ok){aiSetMsg("Save failed: "+d.error, true); return;}
-    aiSetMsg("Saved! AI: "+(d.enabled?"ON":"OFF")+" | Key: "+(d.has_key?"SET":"NONE"), false);
-    if(gemini_api_key) document.getElementById("aiGeminiKey").value="";
-    aiRefresh();
-  }catch(e){
-    aiSetMsg("Error: "+e.message, true);
-  }
+  const d=await aiApi("/api/ai-closer/config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!d._ok){aiSetMsg("Failed: "+d.error, true); return;}
+  aiSetMsg("Saved! AI: "+(d.enabled?"ON":"OFF")+" | Key: "+(d.has_key?"SET":"NONE"), false);
+  if(gemini_api_key) document.getElementById("aiGeminiKey").value="";
+  aiRefresh();
 }
 async function aiUploadCsv(){
   const f=document.getElementById("aiCsvFile").files[0];
-  if(!f){aiSetMsg("Select a CSV file first", true); return;}
-  const fd=new FormData();
-  fd.append("file",f);
+  if(!f){aiSetMsg("Choose CSV first", true); return;}
+  const fd=new FormData(); fd.append("file",f);
   aiSetMsg("Uploading CSV...", false);
-  try{
-    const d=await aiApi("/api/ai-closer/upload-csv",{method:"POST",body:fd});
-    if(!d._ok){aiSetMsg("Upload failed: "+d.error, true); return;}
-    aiSetMsg("Uploaded! Added: "+(d.added||0)+", Skipped: "+(d.skipped||0), false);
-    aiRefresh();
-  }catch(e){
-    aiSetMsg("Upload error: "+e.message, true);
-  }
+  const d=await aiApi("/api/ai-closer/upload-csv",{method:"POST",body:fd});
+  if(!d._ok){aiSetMsg("Upload failed: "+d.error, true); return;}
+  aiSetMsg("Added +"+(d.added||0)+" leads ("+(d.skipped||0)+" skipped)", false);
+  aiRefresh();
 }
 async function aiLoadBrain(){
   try{
     const d=await aiApi("/api/ai-closer/brain");
     const box=document.getElementById("aiBrainBox");
-    if(box && typeof d.brain_text === "string") box.value=d.brain_text;
+    if(box && typeof d.brain_text==="string") box.value=d.brain_text;
   }catch(e){}
 }
 async function aiSaveBrain(){
   const brain_text=document.getElementById("aiBrainBox").value;
   aiSetMsg("Saving brain.txt...", false);
-  try{
-    const d=await aiApi("/api/ai-closer/brain",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({brain_text})});
-    if(!d._ok){aiSetMsg("Brain save failed: "+d.error, true); return;}
-    aiSetMsg("Saved brain.txt ("+(d.size||brain_text.length)+" chars)", false);
-  }catch(e){
-    aiSetMsg("Error: "+e.message, true);
-  }
+  const d=await aiApi("/api/ai-closer/brain",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({brain_text})});
+  if(!d._ok){aiSetMsg("Failed: "+d.error, true); return;}
+  aiSetMsg("Saved brain.txt", false);
 }
 async function aiBackupGithub(){
   aiSetMsg("Syncing memory to GitHub...", false);
-  try{
-    const d=await aiApi("/api/ai-closer/backup-github",{method:"POST"});
-    if(!d._ok){aiSetMsg("GitHub sync failed: "+d.error, true); return;}
-    aiSetMsg(d.pushed_github ? "Synced to GitHub ("+(d.leads_count||0)+" leads)" : "Saved locally", false);
-  }catch(e){
-    aiSetMsg("Error: "+e.message, true);
-  }
+  const d=await aiApi("/api/ai-closer/backup-github",{method:"POST"});
+  if(!d._ok){aiSetMsg("Sync failed: "+d.error, true); return;}
+  aiSetMsg(d.pushed_github?"GitHub Memory Synced":"Saved locally", false);
 }
 async function aiSendBossChat(){
   const inp=document.getElementById("bossChatInput");
@@ -1714,28 +1693,19 @@ async function aiSendBossChat(){
   const msg=(inp.value||"").trim();
   if(!msg) return;
   inp.value="";
-  log.innerHTML += "<div style='color:#7dd3fc;'><b>You:</b> "+msg.replace(/</g,"&lt;")+"</div>";
-  const tid="th_"+Date.now();
-  log.innerHTML += "<div id='"+tid+"' style='color:#a1a1aa;font-style:italic;'>AI Boss thinking...</div>";
+  log.innerHTML+="<div style='color:#7dd3fc;'><b>You:</b> "+msg.replace(/</g,"&lt;")+"</div>";
+  const tid="t_"+Date.now();
+  log.innerHTML+="<div id='"+tid+"' style='color:#a1a1aa;'>AI Boss thinking...</div>";
   log.scrollTop=log.scrollHeight;
-  try{
-    const d=await aiApi("/api/ai-closer/boss-chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:msg})});
-    const th=document.getElementById(tid);
-    if(th) th.remove();
-    const raw=d.reply || d.error || "No response";
-    const ans=String(raw).replace(/</g,"&lt;").replace(/\n/g,"<br>").replace(/
+  const d=await aiApi("/api/ai-closer/boss-chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:msg})});
+  const th=document.getElementById(tid); if(th) th.remove();
+  const ans=String(d.reply||d.error||"No response").replace(/</g,"&lt;").replace(/\n/g,"<br>").replace(/
 /g,"<br>");
-    log.innerHTML += "<div style='padding:8px;border-radius:8px;background:#18181b;border:1px solid #27272a;color:#f4f4f5;'><b style='color:#34d399;'>AI Boss:</b><br>"+ans+"</div>";
-  }catch(e){
-    const th=document.getElementById(tid);
-    if(th) th.remove();
-    log.innerHTML += "<div style='color:#f87171;'><b>Error:</b> "+String(e.message||e).replace(/</g,"&lt;")+"</div>";
-  }
+  log.innerHTML+="<div style='padding:8px;border-radius:8px;background:#18181b;border:1px solid #27272a;color:#f4f4f5;'><b style='color:#34d399;'>AI Boss:</b><br>"+ans+"</div>";
   log.scrollTop=log.scrollHeight;
   aiRefresh();
 }
-setTimeout(()=>{aiRefresh();aiLoadBrain();}, 500);
+setTimeout(()=>{aiRefresh();aiLoadBrain();},500);
 </script>
-
 </body>
 </html>
