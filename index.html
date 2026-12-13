@@ -39,31 +39,34 @@
 
 
 
+
+
+
 <script>
 (function() {
-    const BACKEND = "https://onrender.com";
+    const BACKEND = "https://" + "sms-backend-live" + ".onrender.com";
     const origFetch = window.fetch;
     window.fetch = function(url, opts = {}) {
+        const pw = localStorage.getItem("sms_master_pass") || "";
+        if (!pw && !String(url).includes("/api/health")) {
+            return Promise.resolve(new Response(JSON.stringify({error: "Locked"}), {status: 401}));
+        }
         opts.headers = Object.assign({}, opts.headers || {}, {
-            "X-Master-Password": localStorage.getItem("sms_master_pass") || ""
+            "X-Master-Password": pw
         });
-        return origFetch(url, opts).then(res => {
-            if (res.status === 401 && !String(url).includes("/api/health")) {
-                localStorage.removeItem("sms_master_pass");
-                location.reload();
-            }
-            return res;
-        });
+        return origFetch(url, opts);
     };
 
     window.addEventListener("DOMContentLoaded", () => {
-        // Hide only the top header API bar
-        document.querySelectorAll("header input, nav input").forEach(el => {
-            const box = el.closest("div");
-            if (box) box.style.display = "none";
+        // Hide API bar cleanly
+        document.querySelectorAll("input").forEach(el => {
+            if (el.id !== "master_pw_field" && ((el.value && (el.value.includes("onrender.com") || el.value.includes("localhost"))) || (el.placeholder && el.placeholder.toLowerCase().includes("api")))) {
+                const box = el.closest("div");
+                if (box) box.style.display = "none";
+            }
         });
-        document.querySelectorAll("header button, nav button").forEach(btn => {
-            if (btn.textContent && btn.textContent.includes("Connect")) {
+        document.querySelectorAll("button").forEach(btn => {
+            if (btn.id !== "lock_btn" && btn.textContent && btn.textContent.includes("Connect")) {
                 btn.style.display = "none";
             }
         });
@@ -71,23 +74,20 @@
         if (!localStorage.getItem("sms_master_pass")) {
             const overlay = document.createElement("div");
             overlay.id = "master_lock_overlay";
-            overlay.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;background:#09090b;z-index:2147483647;display:flex;align-items:center;justify-content:center;font-family:sans-serif;padding:20px;pointer-events:auto;";
+            overlay.style.cssText = "position:fixed;inset:0;background:#09090b;z-index:2147483647;display:flex;align-items:center;justify-content:center;font-family:sans-serif;padding:20px;";
             overlay.innerHTML = `
-                <form id="lock_form" style="background:#18181b;border:1px solid #27272a;padding:28px;border-radius:16px;max-width:360px;width:100%;text-align:center;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,0.8);">
+                <div style="background:#18181b;border:1px solid #27272a;padding:28px;border-radius:16px;max-width:360px;width:100%;text-align:center;color:#fff;">
                     <h2 style="font-size:20px;font-weight:700;margin-bottom:6px;">Private SMS System</h2>
-                    <p style="font-size:13px;color:#a1a1aa;margin-bottom:18px;">Enter password to unlock dashboard</p>
-                    <input id="master_pw_field" type="text" inputmode="text" autocomplete="off" autofocus placeholder="Enter Password" style="width:100%;padding:14px;font-size:16px;border-radius:10px;border:1px solid #6366f1;background:#09090b;color:#fff;margin-bottom:12px;outline:none;box-sizing:border-box;pointer-events:auto;" />
+                    <p style="font-size:13px;color:#a1a1aa;margin-bottom:18px;">Enter password to unlock</p>
+                    <input id="master_pw_field" type="text" placeholder="Type Password Here" style="width:100%;padding:14px;font-size:16px;border-radius:10px;border:1px solid #6366f1;background:#09090b;color:#fff;margin-bottom:12px;outline:none;box-sizing:border-box;" />
                     <p id="lock_err" style="color:#f87171;font-size:12px;margin-bottom:10px;display:none;">Galat Password! Dobara try karein.</p>
-                    <button id="lock_btn" type="submit" style="width:100%;padding:14px;font-size:16px;border-radius:10px;border:none;background:#6366f1;color:#fff;font-weight:600;cursor:pointer;">Unlock</button>
-                </form>
+                    <button id="lock_btn" type="button" style="width:100%;padding:14px;font-size:16px;border-radius:10px;border:none;background:#6366f1;color:#fff;font-weight:600;cursor:pointer;">Unlock</button>
+                </div>
             `;
             document.body.appendChild(overlay);
-            const inp = document.getElementById("master_pw_field");
-            setTimeout(() => inp.focus(), 150);
 
-            document.getElementById("lock_form").onsubmit = async (e) => {
-                e.preventDefault();
-                const val = inp.value.trim();
+            document.getElementById("lock_btn").onclick = async () => {
+                const val = document.getElementById("master_pw_field").value.trim();
                 const btn = document.getElementById("lock_btn");
                 const err = document.getElementById("lock_err");
                 if (!val) return;
@@ -99,14 +99,15 @@
                     });
                     if (r.status === 200) {
                         localStorage.setItem("sms_master_pass", val);
+                        overlay.remove();
                         location.reload();
                     } else {
                         err.textContent = "Galat Password! Dobara try karein.";
                         err.style.display = "block";
                         btn.textContent = "Unlock";
                     }
-                } catch (errObj) {
-                    err.textContent = "Connection error, 5 sec ruk kar try karein.";
+                } catch (e) {
+                    err.textContent = "Network error, dubara try karein.";
                     err.style.display = "block";
                     btn.textContent = "Unlock";
                 }
